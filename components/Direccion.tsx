@@ -1,10 +1,11 @@
 'use client';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { pedir } from './Espectaculo';
+import { prepararFoto } from './Perfil';
 
 const hora = (d: string | null) => (d ? new Date(d).toLocaleString('es-GT', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const ETAPAS: Record<string, string> = { invitacion: 'Invitación', escenario: 'Escenario', pieza: 'Eligiendo pieza', significado: 'Pieza revelada', identidad: 'Identidad revelada', habitacion: 'Eligiendo habitación', final: 'Credencial final' };
-const TABS = ['Resumen', 'Participantes', 'Piezas', 'Identidades', 'Habitaciones', 'Configuración', 'Historial'] as const;
+const TABS = ['Resumen', 'Participantes', 'Perfiles', 'Piezas', 'Identidades', 'Habitaciones', 'Configuración', 'Historial'] as const;
 type Enviar = (accion: string, cuerpo: any, ok?: string) => Promise<boolean>;
 
 export default function Direccion() {
@@ -25,7 +26,7 @@ export default function Direccion() {
     <nav aria-label="Secciones">{TABS.map((t) => <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setMsj(null); }}>{t}</button>)}</nav>
     <main>
       {msj && <p role="status" className={msj.mal ? 'mal' : 'bien'}>{msj.t}</p>}
-      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
+      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} />}{tab === 'Perfiles' && <Perfiles d={d} enviar={enviar} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
       {tab === 'Habitaciones' && <Habitaciones d={d} />}{tab === 'Configuración' && <Configuracion d={d} enviar={enviar} />}{tab === 'Historial' && <Historial d={d} />}
     </main></div>;
 }
@@ -54,6 +55,20 @@ function Participantes({ d, enviar }: { d: any; enviar: Enviar }) {
     <label style={{ width: 250 }}>Progreso<select value={e} onChange={(x) => setE(x.target.value)}><option value="">Todos</option><option value="sin">No ha ingresado</option><option value="dentro">En proceso</option><option value="pieza">Ya tiene pieza</option><option value="identidad">Ya tiene identidad</option><option value="habitacion">Ya tiene habitación</option><option value="final">Completó la experiencia</option></select></label><span>{filas.length} de 32</span></section>
     {quien && <Excepcion p={quien} cerrar={() => setQuien(null)} enviar={enviar} />}
     <Tabla filas={filas} accion={(p) => <div className="fila" style={{ flexWrap: 'nowrap' }}>{p.bloqueado && <button className="btn claro" onClick={() => enviar('desbloquear', { participante: p.id }, `${p.codigo} puede volver a intentar.`)}>Desbloquear</button>}<button className="btn claro" onClick={() => { setQuien(p); scrollTo({ top: 0 }); }}>Excepción</button></div>} /></>;
+}
+function Perfiles({ d, enviar }: { d: any; enviar: Enviar }) {
+  return <><p className="nota">Cada quien ve solo su propio perfil, al terminar el recorrido, y ahí puede cambiar su foto y su historia. El nombre y la edad solo se cambian aquí. Reiniciar el espectáculo no borra los perfiles, y la exportación CSV no los incluye.</p>
+    <section className="pz-grid">{d.participantes.map((p: any) => <PerfilAdmin key={p.id} p={p} x={d.perfiles.find((y: any) => y.participante_id === p.id) ?? { nombre: null, edad: null, historia: '', foto: null }} enviar={enviar} />)}</section></>;
+}
+function PerfilAdmin({ p, x, enviar }: { p: any; x: any; enviar: Enviar }) {
+  // Solo se guarda lo que se tocó aquí, para no pisar una historia que el participante cambie al mismo tiempo
+  const [f, setF] = useState<Record<string, string>>({}), [malo, setMalo] = useState('');
+  const v = (k: string) => f[k] ?? String(x[k] ?? ''), s = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
+  return <form className="pz-card" onSubmit={async (e) => { e.preventDefault(); if (await enviar('perfil', { participante: p.id, ...f }, `Perfil de ${p.codigo} guardado.`)) setF({}); }}>
+    <div className="cab pf">{x.foto ? <img src={`/api/admin/foto?id=${p.id}&v=${x.foto}`} alt={`Foto de ${p.codigo}`} loading="lazy" /> : <div className="sinfoto">Sin foto</div>}<div><h3>{p.codigo}</h3><p>{p.identidad ?? 'Sin identidad todavía'}</p><p>{p.pieza ? `${p.pieza} (${p.bando})` : 'Sin pieza todavía'}</p><p>{p.habitacion ? `Habitación ${p.habitacion}` : 'Sin habitación todavía'}</p>
+      <div className="fila"><label className="btn claro subir">{x.foto ? 'Cambiar foto' : 'Subir foto'}<input type="file" accept="image/*" onChange={async (e) => { const a = e.target.files?.[0]; e.target.value = ''; if (!a) return; setMalo(''); try { await enviar('perfil', { participante: p.id, foto: await prepararFoto(a) }, `Foto de ${p.codigo} guardada.`); } catch (er: any) { setMalo(er.message); } }} /></label>{x.foto && <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Quitar la foto de ${p.codigo}?`)) enviar('perfil', { participante: p.id, foto: null }, `Foto de ${p.codigo} quitada.`); }}>Quitar</button>}</div></div></div>
+    {malo && <p className="mal">{malo}</p>}<label>Nombre<input value={v('nombre')} onChange={s('nombre')} maxLength={80} autoComplete="off" /></label><label>Edad<input type="number" min={1} max={120} value={v('edad')} onChange={s('edad')} /></label><label>Historia<textarea value={v('historia')} onChange={s('historia')} maxLength={2000} /></label>
+    <button className="btn" style={{ justifySelf: 'start' }} disabled={!Object.keys(f).length}>Guardar</button></form>;
 }
 function Excepcion({ p, cerrar, enviar }: { p: any | null; cerrar?: () => void; enviar: Enviar }) {
   const [f, setF] = useState({ alcance: p ? 'habitacion' : 'evento', motivo: '', frase: '', clave: '' });

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import type { Estado } from '@/lib/estado';
 import { MENSAJES, type Mensajes } from '@/lib/mensajes';
 import { Abanico, Calas, Cenefa, Estrella, Lampara, Luna, Marco, Ojo, Simbolo, Sol, Teatro, Tintas, Vela } from './Arte';
+import Perfil from './Perfil';
 import Rueda, { type Habitacion } from './Rueda';
 
 const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties;
@@ -19,7 +20,7 @@ export async function pedir<T = any>(url: string, cuerpo?: unknown): Promise<T> 
   return j;
 }
 /** Ejecuta una acción una sola vez a la vez y muestra el error si lo hay. */
-function useAccion() {
+export function useAccion() {
   const [ocupado, setOcupado] = useState(false), [error, setError] = useState('');
   const enCurso = useRef(false);
   const hacer = useCallback(async (f: () => Promise<void>, alFallar?: (e: Fallo) => void) => {
@@ -29,7 +30,7 @@ function useAccion() {
   }, []);
   return { ocupado, error, setError, hacer };
 }
-const Aviso = ({ children }: { children?: ReactNode }) => <div role="alert" aria-live="assertive">{children ? <p className="aviso">{children}</p> : null}</div>;
+export const Aviso = ({ children }: { children?: ReactNode }) => <div role="alert" aria-live="assertive">{children ? <p className="aviso">{children}</p> : null}</div>;
 
 function Dialogo({ abierto, cerrar, titulo, children }: { abierto: boolean; cerrar: () => void; titulo: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -247,7 +248,10 @@ function Habitaciones({ e, setE }: P) {
   </main>;
 }
 function Credencial({ e, salir }: P) {
+  const [perfil, setPerfil] = useState(false);
+  useLayoutEffect(() => { scrollTo(0, 0); }, [perfil]);
   const p = e.pieza!, f = (x: string) => new Date(x).toLocaleString('es-GT', { dateStyle: 'long', timeStyle: 'short' });
+  if (perfil) return <Perfil e={e} volver={() => setPerfil(false)} />;
   return <main className="escena" style={{ paddingTop: 68 }}><div className="telon" />
     <article className="credencial sube"><Abanico className="abanico" /><p className="marca">TACOLAND</p><p className="sub">ESTA ES TU NUEVA IDENTIDAD</p><Nombre retraso={.3}>{e.identidad!.nombre}</Nombre>
       <div className="cred-cuerpo"><img src="/api/carta" alt={`Carta original de ${p.nombre}, piezas ${p.bando}`} />
@@ -256,6 +260,6 @@ function Credencial({ e, salir }: P) {
           <div><dt>Bloque</dt><dd>{e.bloque}</dd></div><div><dt>Estado</dt><dd>Participación confirmada</dd></div><div><dt>Confirmado</dt><dd style={{ fontSize: 18 }}>{f(e.habitacion!.confirmada_en)}</dd></div><div><dt>ID</dt><dd className="codigo" style={{ fontSize: 18 }}>{e.codigo}</dd></div></dl></div>
     </article>
     <p className="cierre sube" style={d(1.4)}>{'TU PIEZA HA SIDO REVELADA.\nTU IDENTIDAD HA CAMBIADO.\nTU HABITACIÓN HA SIDO ELEGIDA.\n'}{e.mensajes.final_cierre}</p>
-    <button className="boton sec" onClick={salir}>Cerrar sesión</button>
+    <div className="botones"><button className="boton" onClick={() => setPerfil(true)}>VER MI PERFIL</button><button className="boton sec" onClick={salir}>Cerrar sesión</button></div>
   </main>;
 }

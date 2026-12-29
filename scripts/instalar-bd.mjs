@@ -31,6 +31,7 @@ try {
       else await tx`insert into tacoland.participantes (codigo, bloque, pin_salt, pin_hash) values (${id}, ${id[4]}, ${c.salt}, ${c.hash})`;
     }
   });
+  await sql`insert into tacoland.perfiles (participante_id) select id from tacoland.participantes on conflict do nothing`;
   const [{ n }] = await sql`select count(*)::int n from tacoland.participantes`;
   console.log(`✓ ${n} participantes`);
 

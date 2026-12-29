@@ -53,9 +53,9 @@ export function ruta(fn: Manejador): Manejador {
     }
   };
 }
-export async function cuerpo(req: NextRequest): Promise<Record<string, any>> {
+export async function cuerpo(req: NextRequest, tope = 20_000): Promise<Record<string, any>> {
   const t = await req.text();
-  if (t.length > 20_000) throw new Aviso('INVALIDO', 413, 'Demasiada información.');
+  if (t.length > tope) throw new Aviso('INVALIDO', 413, 'Demasiada información.');
   try { const v = JSON.parse(t || '{}'); return v && typeof v === 'object' ? v : {}; } catch { throw new Aviso('INVALIDO', 400, 'Solicitud inválida.'); }
 }
 export const json = (d: unknown) => NextResponse.json(d);

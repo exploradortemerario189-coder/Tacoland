@@ -3,6 +3,7 @@ import { bd } from '@/lib/bd';
 import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCookie, revisarIp, ruta } from '@/lib/http';
 import { huella, nuevoToken, verificar } from '@/lib/cripto.mjs';
 import { combinar, MENSAJES } from '@/lib/mensajes';
+import { leerFoto, leerHistoria, respuestaFoto } from '@/lib/perfil';
 export const dynamic = 'force-dynamic';
 
 const filas = () => bd()`
@@ -40,7 +41,7 @@ export const GET = ruta(async (req, ctx) => {
   await adminSesion();
   const sql = bd();
   if (accion === 'datos') {
-    const [participantes, piezas, identidades, [conf], historial, [{ mazo }]] = await Promise.all([
+    const [participantes, piezas, identidades, [conf], historial, [{ mazo }], perfiles] = await Promise.all([
       filas(),
       sql`select t.id, t.nombre, t.bando, t.cantidad, t.pagina_pdf, t.lema, t.descripcion, t.rasgos, t.funcion, t.reservada, count(a.*)::int as asignadas
           from tacoland.tipos_pieza t left join tacoland.asignacion_pieza a on a.tipo_id = t.id group by t.id order by t.orden`,
@@ -49,14 +50,16 @@ export const GET = ruta(async (req, ctx) => {
       sql`select * from tacoland.configuracion`,
       sql`select h.id::int, h.en, h.actor, h.accion, h.detalle, p.codigo from tacoland.historial h left join tacoland.participantes p on p.id = h.participante_id order by h.id desc limit 300`,
       sql`select count(*)::int as mazo from tacoland.mazo`,
+      sql`select participante_id, nombre, edad, historia, (extract(epoch from foto_en) * 1000)::float8 as foto from tacoland.perfiles`,
     ]);
-    return json({ participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
+    return json({ participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, perfiles, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
   }
   if (accion === 'carta') {
     const [c] = await sql`select mime, datos from tacoland.imagenes_carta where tipo_id = ${req.nextUrl.searchParams.get('id') ?? ''}`;
     if (!c) throw new Aviso('CARTA_INVALIDA', 404);
     return new Response(new Uint8Array(c.datos), { headers: { 'Content-Type': c.mime, 'Cache-Control': 'private, max-age=3600' } });
   }
+  if (accion === 'foto') return respuestaFoto((await sql`select foto, foto_mime from tacoland.perfiles where participante_id = ${Number(req.nextUrl.searchParams.get('id')) || 0}`)[0]);
   if (accion === 'exportar') {
     const f = await filas();
     const hora = (d: Date | null) => d ? new Date(d).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'short', timeStyle: 'medium' }) : '';
@@ -71,7 +74,7 @@ export const GET = ruta(async (req, ctx) => {
 
 export const POST = ruta(async (req, ctx) => {
   const { accion } = await ctx.params;
-  const b = await cuerpo(req), sql = bd();
+  const b = await cuerpo(req, accion === 'perfil' ? 700_000 : undefined), sql = bd();
   if (accion === 'ingresar') {
     const a = await clave(String(b.usuario ?? ''), String(b.clave ?? ''), ipDe(req));
     const t = nuevoToken();
@@ -141,6 +144,22 @@ export const POST = ruta(async (req, ctx) => {
       if (!Object.keys(c).length) throw new Aviso('INVALIDO', 400, 'Nada que guardar.');
       await sql`update tacoland.identidades set ${sql(c)} where id = ${Number(b.id)}`;
       await anotar(yo.usuario, 'identidad editada', { id: b.id, ...c });
+      return json({ ok: true });
+    }
+    case 'perfil': {
+      const id = Number(b.participante), c: Record<string, any> = {};
+      if (!(await sql`select 1 from tacoland.participantes where id = ${id || 0}`).length) throw new Aviso('INVALIDO', 400, 'Ese participante no existe.');
+      if (typeof b.nombre === 'string') c.nombre = b.nombre.trim().slice(0, 80) || null;
+      if (b.edad !== undefined) { c.edad = b.edad === '' || b.edad === null ? null : Number(b.edad); if (c.edad !== null && !(Number.isInteger(c.edad) && c.edad >= 1 && c.edad <= 120)) throw new Aviso('INVALIDO', 400, 'Escribe la edad en años, entre 1 y 120.'); }
+      if (typeof b.historia === 'string') c.historia = leerHistoria(b.historia);
+      if (b.foto === null) Object.assign(c, { foto: null, foto_mime: null, foto_en: null });
+      else if (b.foto !== undefined) { const f = leerFoto(b.foto); Object.assign(c, { foto: f.datos, foto_mime: f.mime, foto_en: new Date() }); }
+      if (!Object.keys(c).length) throw new Aviso('INVALIDO', 400, 'Nada que guardar.');
+      // El historial no se puede borrar: solo se anota qué campos cambiaron, nunca los datos personales
+      const campos = Object.keys(c).filter((k) => !/^foto_/.test(k)).join(', ');
+      c.actualizado_en = new Date();
+      await sql`insert into tacoland.perfiles ${sql({ participante_id: id, ...c })} on conflict (participante_id) do update set ${sql(c)}`;
+      await anotar(yo.usuario, 'perfil editado', { campos }, id);
       return json({ ok: true });
     }
     case 'desbloquear': {

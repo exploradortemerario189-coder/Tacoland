@@ -48,3 +48,7 @@ En **Configuración** puedes cerrar, por ejemplo, la selección de habitaciones.
 ## Exportar
 
 **Exportar CSV** descarga los resultados sin PIN y se abre directamente en Excel.
+
+## Perfiles
+
+En **Perfiles** se escribe el nombre y la edad de cada participante. Cada quien ve solo su perfil, al terminar el recorrido, y ahí puede cambiar únicamente su foto y su historia. Reiniciar el espectáculo no borra los perfiles y la exportación CSV no los incluye.
