@@ -1,0 +1,2 @@
+Coloca aquí el archivo participantes.csv (columnas: id,pin).
+Esta carpeta está excluida de Git y de Vercel: su contenido nunca se publica.

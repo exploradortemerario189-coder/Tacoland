@@ -1,0 +1,32 @@
+{
+  "name": "tacoland",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "claves": "node scripts/claves.mjs",
+    "instalar-bd": "node scripts/instalar-bd.mjs",
+    "pruebas": "node tests/pruebas.mjs"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "^6.0.1",
+    "@fontsource/della-respira": "^6.0.0",
+    "@fontsource/limelight": "^6.0.0",
+    "@supabase/supabase-js": "^2.121.0",
+    "next": "^16.5.3",
+    "postgres": "^4.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.1.2"
+  }
+}
