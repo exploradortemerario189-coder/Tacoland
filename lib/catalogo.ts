@@ -1,11 +1,14 @@
 import 'server-only';
 import { bd } from './bd';
-import { mueble, prohibido } from './articulos';
+import { FONDOS } from './fondos';
+import { MARCOS } from './marcos';
+import { GRATIS, mueble, prohibido } from './articulos';
 import DATOS from './catalogo.json';
 
 /** Objeto de Minecraft, grupo, variante, color, categoría y precio sugerido. */
-const LISTA = DATOS as [string, string, string, string, string, number][];
-const VERSION = 2, completo = (i: string) => (i.includes(':') ? i : 'minecraft:' + i);
+const LISTA: [string, string, string, string, string, number][] = [...(DATOS as [string, string, string, string, string, number][]),
+  ...MARCOS.map((n, i) => [`deco:marco_${i}`, `Marco ${n}`, '', '#c21f3a', 'marcos', 3000] as [string, string, string, string, string, number]).slice(GRATIS.marco), ...FONDOS.map((f, i) => [`deco:fondo_${i}`, `Fondo ${f.nombre}`, '', '#c21f3a', 'fondos', 7000] as [string, string, string, string, string, number]).slice(GRATIS.fondo)];
+const VERSION = 3, completo = (i: string) => (i.includes(':') ? i : 'minecraft:' + i);
 const nombre = (g: string, v: string) => (v ? `${g} (${v.toLowerCase()})` : g);
 export const existe = async (id: string) => !prohibido(id) && (LISTA.some((x) => completo(x[0]) === id) || !!(await bd()`select 1 from tacoland.productos where item = ${id} limit 1`).length);
 

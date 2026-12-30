@@ -1,6 +1,8 @@
 // Lo que comparten la tienda, el panel y el juego: categorías y cosas que nunca se venden.
-export const CATEGORIAS = [['ropa', 'Ropa'], ['color', 'Colores'], ['muebles', 'Muebles'], ['mod', 'Muebles del mod'], ['bloques', 'Bloques'], ['madera', 'Madera'], ['luz', 'Luces'], ['plantas', 'Plantas'], ['utilidad', 'Herramientas'], ['armas', 'Armas'], ['armadura', 'Armadura'], ['materiales', 'Materiales'], ['redstone', 'Redstone'], ['transporte', 'Transporte'], ['musica', 'Música'], ['otros', 'Otros']] as const;
+export const CATEGORIAS = [['ropa', 'Ropa'], ['color', 'Colores'], ['muebles', 'Muebles'], ['mod', 'Muebles del mod'], ['bloques', 'Bloques'], ['madera', 'Madera'], ['luz', 'Luces'], ['plantas', 'Plantas'], ['utilidad', 'Herramientas'], ['armas', 'Armas'], ['armadura', 'Armadura'], ['materiales', 'Materiales'], ['redstone', 'Redstone'], ['transporte', 'Transporte'], ['musica', 'Música'], ['marcos', 'Marcos del perfil'], ['fondos', 'Fondos del perfil'], ['otros', 'Otros']] as const;
 export const nombreCategoria = (c: string) => CATEGORIAS.find((x) => x[0] === c)?.[1] ?? 'Otros';
+/** Decoración del perfil: el marco original y los tres primeros fondos son gratis; lo demás se compra. */
+export const GRATIS = { marco: 1, fondo: 3 } as const;
 /** Reglas de Nick: ni TNT ni nada que explote, ni creepers, tótems, comida, agua, lava o huevo de dragón. Vale también para los objetos de otros complementos. */
 const NUNCA = /(^|[_.:\/-])(tnt|bomb|dynamite|explosives?|grenade|gunpowder|creeper|totem|lava|water|bucket|egg|end_crystal|respawn_anchor|fire_charge|wind_charge|firework\w*|wither_skeleton_skull)([_.:\/-]|$)/i;
 const COMIDA = /(^|_)(apple|bread|cookie|cake|stew|soup|beef|porkchop|mutton|chicken|rabbit|cod|salmon|potato|carrot|beetroot|berries|melon_slice|honey_bottle|chorus_fruit)$/;

@@ -1,15 +1,16 @@
 'use client';
 import { cuanto, queHace, type Sancion } from '@/lib/sanciones';
 import { memo, type ReactNode, useEffect, useRef, useState } from 'react';
+import type { Adornos } from '@/lib/perfil';
 import type { Estado } from '@/lib/estado';
 import { Simbolo } from './Arte';
 import { FONDOS } from '@/lib/fondos';
 import { COLORES, dibujarMarco, MARCOS } from '@/lib/marcos';
 import Escena, { Joya, Tropa } from './Escena';
 import Tapa, { tieneTapa } from './Tapa';
-import { Aviso, pedir, useAccion } from './Espectaculo';
+import { Aviso, Dialogo, pedir, useAccion } from './Espectaculo';
 
-type Datos = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number; sanciones: Sancion[]; mascara: boolean };
+type Datos = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number; sanciones: Sancion[]; mascara: boolean; adornos: Adornos };
 const LIMITE = 2000;
 
 /** Recorta al centro y reduce la foto en el teléfono; así pesa poco y no lleva la ubicación donde se tomó. */
@@ -31,14 +32,24 @@ const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const Aro = memo(({ marco, color }: { marco: number; color: number }) => <svg className="aro" viewBox="-190 -190 380 380" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dibujarMarco(marco, color) }} />);
 Aro.displayName = 'Aro';
 type Adorno = Partial<Pick<Datos, 'fondo' | 'marco' | 'color'>>;
-function Decorar({ p, elegir, ocupado }: { p: Datos; elegir: (c: Adorno) => void; ocupado: boolean }) {
+type Compra = { tipo: 'marco' | 'fondo'; n: number };
+function Decorar({ p, elegir, ocupado, comprado }: { p: Datos; elegir: (c: Adorno) => void; ocupado: boolean; comprado: (c: Compra, x: Datos) => void }) {
+  const [quiere, setQuiere] = useState<Compra | null>(null), solicitud = useRef(''), { ocupado: pagando, error, setError, hacer } = useAccion();
+  const de = (t: string, i: number) => p.adornos.venta[`${t}_${i}`], mio = (t: string, i: number) => t === 'color' || p.adornos.mios[t as 'marco' | 'fondo'].includes(i);
+  const o = quiere && de(quiere.tipo, quiere.n), falta = o ? o.precio - p.dinero : 0;
+  // Si se corta la red, el mismo número de solicitud evita pagar dos veces
+  const comprar = () => hacer(async () => { const c = quiere!; await pedir('/api/tienda', { producto: o!.id, unidades: 1, precio: o!.precio, solicitud: solicitud.current }); const x = await pedir<Datos>('/api/perfil'); setQuiere(null); comprado(c, x); });
   const grupo = (titulo: string, clase: string, k: keyof Adorno, nombres: readonly string[], dibujo: (i: number) => ReactNode) => <fieldset className={clase}><legend>{titulo}</legend><div>
-    {nombres.map((x, i) => <label key={x}><input type="radio" name={k} checked={p[k] === i} disabled={ocupado && k === 'fondo'} onChange={() => elegir({ [k]: i })} />{dibujo(i)}<span>{x}</span></label>)}</div></fieldset>;
+    {nombres.map((x, i) => <label key={x}><input type="radio" name={k} checked={p[k] === i} disabled={ocupado && k === 'fondo'} onChange={() => { if (mio(k, i)) elegir({ [k]: i }); else { solicitud.current = crypto.randomUUID(); setError(''); setQuiere({ tipo: k as Compra['tipo'], n: i }); } }} />{dibujo(i)}<span>{x}{!mio(k, i) && <em>{de(k, i) ? cifra(de(k, i).precio) : 'No disponible'}</em>}</span></label>)}</div></fieldset>;
   return <section className="pf-c decorar" id="decorar"><h3>Decora tu perfil</h3>
     {grupo('Marco de la foto', 'marcos', 'marco', MARCOS, (i) => <Aro marco={i} color={p.color} />)}
     {grupo('Color del marco', 'colores', 'color', COLORES.map((x) => x.nombre), (i) => <i style={{ background: `linear-gradient(135deg,${COLORES[i].c} 50%,${COLORES[i].b} 50%)`, borderColor: COLORES[i].d, outlineColor: COLORES[i].o }} />)}
     {grupo('Fondo', 'fondos', 'fondo', FONDOS.map((x) => x.nombre), (i) => <img src={`/fondos/mini-${i}.webp`} alt="" width={180} height={240} loading="lazy" />)}
-    <small>Lo que elijas se guarda solo.</small></section>;
+    <small>Lo que elijas se guarda solo. Lo que tiene precio se paga una vez con tu Dinero disponible y queda tuyo.</small>
+    <Dialogo abierto={!!quiere} cerrar={() => setQuiere(null)} titulo={quiere ? (quiere.tipo === 'marco' ? `Marco ${MARCOS[quiere.n]}` : `Fondo ${FONDOS[quiere.n].nombre}`) : ''}>{quiere && <>
+      <div className={`prueba p-${quiere.tipo}`}>{quiere.tipo === 'marco' ? <>{p.foto && <img src={`/api/perfil/foto?v=${p.foto}`} alt="" />}<Aro marco={quiere.n} color={p.color} /></> : <img src={`/fondos/mini-${quiere.n}.webp`} alt="" />}</div>
+      <p className="texto">{!o ? 'Este no está a la venta por ahora.' : !p.adornos.abierta ? `Cuesta ${cifra(o.precio)}. La tienda está cerrada por ahora.` : falta > 0 ? `Cuesta ${cifra(o.precio)}. Te faltan ${cifra(falta)}.` : `Pagas ${cifra(o.precio)} y te quedan ${cifra(-falta)}.`}</p><Aviso>{error}</Aviso>
+      <div className="botones"><button className="boton" disabled={pagando || !o || !p.adornos.abierta || falta > 0} onClick={comprar}>{pagando ? 'Comprando…' : 'Comprar'}</button><button className="boton sec" disabled={pagando} onClick={() => setQuiere(null)}>Mejor no</button></div></>}</Dialogo></section>;
 }
 /** Con «ver», la administración mira el perfil de otra persona: se ve igual, pero sin nada que editar. */
 export type Vista = { id: number; perfil: Datos; anterior?: () => void; siguiente?: () => void };
@@ -78,7 +89,7 @@ export default function Perfil({ e, volver, ver }: { e: Estado; volver: () => vo
       <input ref={archivo} type="file" accept="image/*" hidden onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return; setListo(''); hacer(async () => { setP(await pedir('/api/perfil', { foto: await prepararFoto(f) })); setListo('Foto guardada.'); }); }} />
       <div className="fila">{!ver && <><button className="pf-b claro" disabled={!p || ocupado} onClick={() => archivo.current?.click()}>{p?.foto ? 'Cambiar foto' : 'Poner una foto'}</button>{p?.foto && <button className="pf-b borde" disabled={ocupado} onClick={() => guardar({ foto: null }, 'Foto quitada.')}>Quitar foto</button>}{p && <button className="pf-b borde" aria-expanded={decora} aria-controls="decorar" onClick={() => setDecora(!decora)}>{decora ? 'Terminar de decorar' : 'Decorar'}</button>}</>}{telon && <button ref={cierra} className="pf-b borde" onClick={() => mover(true)}>{cubrir}</button>}</div>{p && <Tropa fondo={p.fondo} />}</section>
     {(error || fallo || listo) && <div className="pf-aviso">{listo && <p role="status">{listo}</p>}<Aviso>{error || fallo}</Aviso></div>}
-    {p && decora && <Decorar p={p} elegir={elegir} ocupado={mudando} />}
+    {p && decora && <Decorar p={p} elegir={elegir} ocupado={mudando} comprado={(c, x) => { setP((q) => q && { ...q, dinero: x.dinero, adornos: x.adornos }); elegir({ [c.tipo]: c.n }); }} />}
     <div className="pf-cuerpo">
       <section className="pf-c mascara"><h3>{ver ? 'Máscara' : 'Mi máscara'}</h3>{p && (p.mascara ? <img src={`${masc}v=${encodeURIComponent(e.identidad?.nombre ?? '')}`} alt={`Máscara de ${e.identidad?.nombre}`} /> : <p>{ver ? 'Todavía no recibe su identidad.' : 'Aparecerá cuando recibas tu identidad.'}</p>)}</section>
       {ver ? <div className="pf-datos"><div><b>Nombre real</b><p>{v(p?.nombre)}</p></div><div><b>Edad</b><p>{v(p?.edad)}</p></div><div><b>Género</b><p>{v(p?.genero && (p.genero === 'mujer' ? 'Mujer' : 'Hombre'))}</p></div></div> : <form className="pf-datos" onSubmit={(ev) => { ev.preventDefault(); guardar({ nombre, edad }, 'Datos guardados.'); }}>

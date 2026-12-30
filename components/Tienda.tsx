@@ -37,6 +37,7 @@ export default function Tienda({ volver }: { volver: () => void }) {
     <section className="bolsa" aria-label="Tu dinero"><div><h2>Dinero disponible</h2><p>{t ? cifra(t.dinero) : '…'}</p></div><div className="debe"><h2>Deuda</h2><p>{t ? cifra(t.deuda) : '…'}</p></div>
       {t?.pagos.activos && t.pagos.piso && t.pagos.monto !== null && t.pagos.minutos && <p className="paga">Estás en el piso {t.pagos.piso}: ganas {cifra(t.pagos.monto)} {cada(t.pagos.minutos)}.{t.pagos.faltan !== null && ` Tu próximo pago llega en ${reloj(t.pagos.faltan)}.`}{t.pagos.descuento > 0 && ` Ya tiene el ${t.pagos.descuento} % menos por sanción.`}</p>}</section>
     {t?.pagos.sinTienda && <p className="merc-mal" role="status">Tienes una sanción: por ahora puedes mirar, pero no comprar. Los detalles están en tu perfil.</p>}
+    {t?.abierta && <p className="paga">Los marcos y fondos de tu perfil se compran en «Mi perfil», con el botón Decorar.</p>}
     {hecho && <p className="merc-bien" role="status">{hecho}</p>}{!elegido && <Aviso>{error}</Aviso>}
     {t && !t.abierta && <p className="vacia">La tienda está cerrada por ahora. Vuelve más tarde.</p>}
     {t?.abierta && productos && !productos.length && <p className="vacia">Todavía no hay productos en los estantes.</p>}

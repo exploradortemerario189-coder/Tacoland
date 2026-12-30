@@ -1,3 +1,4 @@
+import { GRATIS } from '@/lib/articulos';
 import { FONDOS } from '@/lib/fondos';
 import { cookies } from 'next/headers';
 import { asegurarCatalogo, existe } from '@/lib/catalogo';
@@ -179,6 +180,8 @@ export const POST = ruta(async (req, ctx) => {
       const campos = Object.keys(c).filter((k) => !/^foto_/.test(k)).join(', ');
       c.actualizado_en = new Date();
       await sql`insert into tacoland.perfiles ${sql({ participante_id: id, ...c })} on conflict (participante_id) do update set ${sql(c)}`;
+      // Si la administración le pone un fondo de los que cuestan, ya es suyo
+      if (c.fondo >= GRATIS.fondo) await sql`insert into tacoland.adornos (participante_id, tipo, numero) values (${id}, 'fondo', ${c.fondo}) on conflict do nothing`;
       await anotar(yo.usuario, 'perfil editado', { campos, ...(c.deuda !== undefined && { deuda: c.deuda }) }, id);
       return json({ ok: true });
     }

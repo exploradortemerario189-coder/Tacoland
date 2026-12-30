@@ -1,13 +1,17 @@
 import 'server-only';
 import { bd } from './bd';
 import { Aviso } from './http';
+import { GRATIS } from './articulos';
+import { asegurarCatalogo } from './catalogo';
 import type { Sancion } from './sanciones';
 import { FONDOS } from './fondos';
 import { COLORES, MARCOS } from './marcos';
 import { mascara, NOMBRES } from './mascaras.mjs';
 
 export type Perfil = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number;
-  sanciones: Sancion[]; mascara: boolean };
+  sanciones: Sancion[]; mascara: boolean; adornos: Adornos };
+/** Lo que ya es suyo y lo que cuesta el resto. */
+export type Adornos = { abierta: boolean; mios: { marco: number[]; fondo: number[] }; venta: Record<string, { id: number; precio: number }> };
 
 // Si la administración cambia un nombre, la máscara se sigue encontrando por su número de identidad
 const cualMascara = (nombre: string | null, id: number | null): string | null => (nombre && NOMBRES.includes(nombre) ? nombre : id ? NOMBRES[id - 1] ?? null : null);
@@ -27,14 +31,17 @@ export async function imagenMascara(id: number) {
 
 /** Perfil completo de un participante. La máscara sale de la identidad que ya le tocó; si aún no tiene, va vacía. */
 export async function perfilDe(id: number): Promise<Perfil> {
-  const [[p], sanciones] = await Promise.all([
+  await asegurarCatalogo();
+  const [[p], sanciones, mios, venta, [e]] = await Promise.all([
     bd()`select f.nombre, f.edad, coalesce(f.historia, '') as historia, (extract(epoch from f.foto_en) * 1000)::float8 as foto, coalesce(f.deuda, 0)::float8 as deuda, coalesce(f.dinero, 0)::float8 as dinero,
            coalesce(f.fondo, 0)::int as fondo, coalesce(f.marco, 0)::int as marco, coalesce(f.color, 0)::int as color, ai.genero, ai.identidad_id, i.nombre as identidad
          from tacoland.participantes q left join tacoland.perfiles f on f.participante_id = q.id
          left join tacoland.asignacion_identidad ai on ai.participante_id = q.id left join tacoland.identidades i on i.id = ai.identidad_id where q.id = ${id}`,
-    bd()`select id::int, motivo, efecto, porcentaje, creada_en, hasta, (hasta is null or hasta > now()) as activa, ceil(extract(epoch from hasta - now()))::float8 as faltan from tacoland.sanciones where participante_id = ${id} order by (hasta is null or hasta > now()) desc, id desc`]);
+    bd()`select id::int, motivo, efecto, porcentaje, creada_en, hasta, (hasta is null or hasta > now()) as activa, ceil(extract(epoch from hasta - now()))::float8 as faltan from tacoland.sanciones where participante_id = ${id} order by (hasta is null or hasta > now()) desc, id desc`,
+    bd()`select tipo, numero from tacoland.adornos where participante_id = ${id}`, bd()`select id, item, precio::float8 from tacoland.productos where activo and item like 'deco:%'`, bd()`select tienda_abierta from tacoland.economia where id = 1`]);
   const { identidad_id, identidad, ...resto } = p;
-  return { ...resto, sanciones, mascara: !!cualMascara(identidad, identidad_id) } as unknown as Perfil;
+  const de = (t: 'marco' | 'fondo') => [...Array(GRATIS[t]).keys(), ...mios.filter((x) => x.tipo === t).map((x) => x.numero)];
+  return { ...resto, sanciones, adornos: { abierta: e.tienda_abierta, mios: { marco: de('marco'), fondo: de('fondo') }, venta: Object.fromEntries(venta.map((x) => [x.item.slice(5), { id: x.id, precio: x.precio }])) }, mascara: !!cualMascara(identidad, identidad_id) } as unknown as Perfil;
 }
 export const LIMITE_HISTORIA = 2000;
 
@@ -73,3 +80,7 @@ export const respuestaFoto = (f: any) => {
   if (!f?.foto) throw new Aviso('SIN_FOTO', 404, 'Sin foto.');
   return new Response(new Uint8Array(f.foto), { headers: { 'Content-Type': f.foto_mime, 'Cache-Control': 'private, no-cache' } });
 };
+/** Solo se puede poner lo que es gratis o ya se compró. */
+export async function revisarAdornos(id: number, c: { fondo?: number; marco?: number }) {
+  for (const t of ['marco', 'fondo'] as const) { const n = c[t]; if (n !== undefined && n >= GRATIS[t] && !(await bd()`select 1 from tacoland.adornos where participante_id = ${id} and tipo = ${t} and numero = ${n}`).length) throw new Aviso('SIN_COMPRAR', 403, t === 'marco' ? 'Primero compra ese marco.' : 'Primero compra ese fondo.'); }
+}

@@ -22,7 +22,7 @@ export async function tiendaDe(id: number): Promise<Tienda> {
 export async function productosDe(): Promise<Producto[]> {
   const sql = bd(); await asegurarCatalogo();
   if (!(await sql`select tienda_abierta from tacoland.economia where id = 1`)[0].tienda_abierta) return [];
-  return await sql`select id, nombre, descripcion, item, cantidad, precio::float8, existencias, coalesce(nullif(grupo, ''), nombre) as grupo, variante, tono, categoria from tacoland.productos where activo order by grupo, precio, variante` as unknown as Producto[];
+  return await sql`select id, nombre, descripcion, item, cantidad, precio::float8, existencias, coalesce(nullif(grupo, ''), nombre) as grupo, variante, tono, categoria from tacoland.productos where activo and item not like 'deco:%' order by grupo, precio, variante` as unknown as Producto[];
 }
 /** Para el menú del juego, que solo puede mostrar botones: por categorías, luego grupos y luego variantes. */
 const POR_PAGINA = 30, sencillo = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
