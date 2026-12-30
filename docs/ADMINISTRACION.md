@@ -51,4 +51,4 @@ En **Configuración** puedes cerrar, por ejemplo, la selección de habitaciones.
 
 ## Perfiles
 
-En **Perfiles** se escriben el nombre real, la edad, la deuda, el dinero disponible y las sanciones de cada participante, y se puede cambiar su fondo. El género, la identidad, la máscara y la pieza salen de lo que cada quien recibió en el recorrido. Cada participante ve solo su perfil, al terminar el recorrido, y ahí puede cambiar únicamente su foto y su historia. Reiniciar el espectáculo no borra los perfiles, el dinero ni las sanciones, y la exportación CSV no los incluye.
+En **Perfiles** se escriben el nombre real, la edad, la deuda, el dinero disponible y las sanciones de cada participante, y se puede cambiar su fondo. El género, la identidad, la máscara y la pieza salen de lo que cada quien recibió en el recorrido. Cada participante ve solo su perfil, al terminar el recorrido, y ahí puede cambiar su nombre, su edad, su foto y su historia; lo demás solo lo cambia la administración. Reiniciar el espectáculo no borra los perfiles, el dinero ni las sanciones, y la exportación CSV no los incluye.

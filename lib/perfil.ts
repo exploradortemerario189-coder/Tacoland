@@ -4,7 +4,20 @@ import { Aviso } from './http';
 import { mascara, NOMBRES } from './mascaras.mjs';
 
 export type Perfil = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number;
-  sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: [number, number, string][] | null };
+  sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: boolean };
+
+// Si la administración cambia un nombre, la máscara se sigue encontrando por su número de identidad
+const cualMascara = (nombre: string | null, id: number | null): string | null => (nombre && NOMBRES.includes(nombre) ? nombre : id ? NOMBRES[id - 1] ?? null : null);
+
+/** La máscara sola como imagen, en pixel art y con medidas fijas para que cualquier navegador la muestre. */
+export async function imagenMascara(id: number) {
+  const [f] = await bd()`select i.id, i.nombre from tacoland.asignacion_identidad a join tacoland.identidades i on i.id = a.identidad_id where a.participante_id = ${id}`;
+  const cual = f ? cualMascara(f.nombre, f.id) : null;
+  if (!cual) throw new Aviso('SIN_MASCARA', 404, 'Sin máscara todavía.');
+  const px: { x: number; y: number; color: string }[] = mascara(cual), xs = px.map((q) => q.x), ys = px.map((q) => q.y), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x + 1, h = Math.max(...ys) - y + 1;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w * 16}" height="${h * 16}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${px.map((q) => `<rect x="${q.x - x}" y="${q.y - y}" width="1" height="1" fill="${q.color}"/>`).join('')}</svg>`;
+  return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'private, no-cache' } });
+}
 
 /** Perfil completo de un participante. La máscara sale de la identidad que ya le tocó; si aún no tiene, va vacía. */
 export async function perfilDe(id: number): Promise<Perfil> {
@@ -15,9 +28,7 @@ export async function perfilDe(id: number): Promise<Perfil> {
          left join tacoland.asignacion_identidad ai on ai.participante_id = q.id left join tacoland.identidades i on i.id = ai.identidad_id where q.id = ${id}`,
     bd()`select id::int, motivo, creada_en from tacoland.sanciones where participante_id = ${id} order by id desc`]);
   const { identidad_id, identidad, ...resto } = p;
-  // Si la administración cambia un nombre, la máscara se sigue encontrando por su número de identidad
-  const cual = NOMBRES.includes(identidad) ? identidad : identidad_id ? NOMBRES[identidad_id - 1] : null;
-  return { ...resto, sanciones, mascara: cual ? mascara(cual).map((q: any) => [q.x, q.y, q.color]) : null } as unknown as Perfil;
+  return { ...resto, sanciones, mascara: !!cualMascara(identidad, identidad_id) } as unknown as Perfil;
 }
 export const LIMITE_HISTORIA = 2000;
 
@@ -36,6 +47,13 @@ export function leerHistoria(v: string) {
   const t = v.replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim();
   if (t.length > LIMITE_HISTORIA) throw new Aviso('HISTORIA', 400, `La historia puede tener hasta ${LIMITE_HISTORIA} letras.`);
   return t;
+}
+/** Nombre real y edad: los puede escribir el participante o la administración. */
+export function leerDatos(b: any) {
+  const c: { nombre?: string | null; edad?: number | null } = {};
+  if (typeof b.nombre === 'string') { c.nombre = b.nombre.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() || null; if ((c.nombre?.length ?? 0) > 80) throw new Aviso('INVALIDO', 400, 'El nombre puede tener hasta 80 letras.'); }
+  if (b.edad !== undefined) { c.edad = b.edad === '' || b.edad === null ? null : Number(b.edad); if (c.edad !== null && !(Number.isInteger(c.edad) && c.edad >= 1 && c.edad <= 120)) throw new Aviso('INVALIDO', 400, 'Escribe la edad en años, entre 1 y 120.'); }
+  return c;
 }
 export const respuestaFoto = (f: any) => {
   if (!f?.foto) throw new Aviso('SIN_FOTO', 404, 'Sin foto.');

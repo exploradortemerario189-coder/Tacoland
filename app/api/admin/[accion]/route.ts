@@ -3,7 +3,7 @@ import { bd } from '@/lib/bd';
 import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCookie, revisarIp, ruta } from '@/lib/http';
 import { huella, nuevoToken, verificar } from '@/lib/cripto.mjs';
 import { combinar, MENSAJES } from '@/lib/mensajes';
-import { leerFoto, leerHistoria, respuestaFoto } from '@/lib/perfil';
+import { imagenMascara, leerDatos, leerFoto, leerHistoria, respuestaFoto } from '@/lib/perfil';
 export const dynamic = 'force-dynamic';
 
 const filas = () => bd()`
@@ -60,6 +60,7 @@ export const GET = ruta(async (req, ctx) => {
     if (!c) throw new Aviso('CARTA_INVALIDA', 404);
     return new Response(new Uint8Array(c.datos), { headers: { 'Content-Type': c.mime, 'Cache-Control': 'private, max-age=3600' } });
   }
+  if (accion === 'mascara') return imagenMascara(Number(req.nextUrl.searchParams.get('id')) || 0);
   if (accion === 'foto') return respuestaFoto((await sql`select foto, foto_mime from tacoland.perfiles where participante_id = ${Number(req.nextUrl.searchParams.get('id')) || 0}`)[0]);
   if (accion === 'exportar') {
     const f = await filas();
@@ -148,10 +149,8 @@ export const POST = ruta(async (req, ctx) => {
       return json({ ok: true });
     }
     case 'perfil': {
-      const id = Number(b.participante), c: Record<string, any> = {};
+      const id = Number(b.participante), c: Record<string, any> = leerDatos(b);
       if (!(await sql`select 1 from tacoland.participantes where id = ${id || 0}`).length) throw new Aviso('INVALIDO', 400, 'Ese participante no existe.');
-      if (typeof b.nombre === 'string') c.nombre = b.nombre.trim().slice(0, 80) || null;
-      if (b.edad !== undefined) { c.edad = b.edad === '' || b.edad === null ? null : Number(b.edad); if (c.edad !== null && !(Number.isInteger(c.edad) && c.edad >= 1 && c.edad <= 120)) throw new Aviso('INVALIDO', 400, 'Escribe la edad en años, entre 1 y 120.'); }
       for (const k of ['deuda', 'dinero'] as const) if (b[k] !== undefined) { c[k] = b[k] === '' ? 0 : Number(b[k]); if (!(Number.isInteger(c[k]) && c[k] >= 0 && c[k] <= 1e12)) throw new Aviso('INVALIDO', 400, 'La deuda y el dinero van en números enteros, sin puntos ni comas.'); }
       if (b.fondo !== undefined) { c.fondo = Number(b.fondo); if (![0, 1, 2].includes(c.fondo)) throw new Aviso('INVALIDO', 400, 'Ese fondo no existe.'); }
       if (typeof b.historia === 'string') c.historia = leerHistoria(b.historia);

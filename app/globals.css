@@ -200,24 +200,33 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 .pf{--ac:#7d0f1c;--ac2:#b3202f;--tinta:#25100f;position:relative;isolation:isolate;min-height:100vh;min-height:100dvh;max-width:1160px;margin:auto;color:var(--tinta);display:grid;align-content:start;gap:14px;animation:entrar .7s var(--suave) both;
   padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(26px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .pf.f1{--ac:#1f4a82;--ac2:#3f77b8}.pf.f2{--ac:#5a0710;--ac2:#96601a}
-.pf-fondo{position:fixed;inset:0;z-index:-1;background:#170a0d center/cover no-repeat}
-.f0 .pf-fondo{background-image:url(/fondos/0v.webp)}.f1 .pf-fondo{background-image:url(/fondos/1v.webp)}.f2 .pf-fondo{background-image:url(/fondos/2v.webp)}
-@media(orientation:landscape){.f0 .pf-fondo{background-image:url(/fondos/0h.webp)}.f1 .pf-fondo{background-image:url(/fondos/1h.webp)}.f2 .pf-fondo{background-image:url(/fondos/2h.webp)}}
+/* Escena viva: el dibujo se mueve en el lienzo y las cortinas o las nubes van encima, en dos mitades que se abren */
+.viva{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;overflow:hidden;background:#17050a;--mx:0;--my:0}
+.viva canvas{position:absolute;inset:0;width:100%;height:100%}
+.viva i{position:absolute;top:-1.5%;bottom:-1.5%;width:52%;background-size:200% 100%;filter:drop-shadow(0 10px 16px rgba(0,0,0,.65));animation:abrir 2.1s cubic-bezier(.3,.05,.15,1) .15s backwards;will-change:transform}
+.viva .izq{left:-2%;background-position:0 0;transform-origin:0 50%;translate:calc(var(--mx)*-7px) calc(var(--my)*-5px)}.viva .der{right:-2%;background-position:100% 0;transform-origin:100% 50%;translate:calc(var(--mx)*-7px) calc(var(--my)*-5px)}
+.viva.cortinas i{background-image:url(/fondos/cortina-v.webp)}.viva.nubes i{background-image:url(/fondos/nubes-v.webp)}
+@keyframes abrir{from{transform:scaleX(4.6)}to{transform:none}}
+.viva.nubes i{animation:abrir 2.6s cubic-bezier(.3,.05,.15,1) .15s backwards,nube 11s ease-in-out 2.8s infinite alternate}.viva.nubes .der{animation-duration:2.6s,14s}
+@keyframes nube{from{transform:none}to{transform:scale(1.09,1.05)}}
+@media(orientation:landscape){.viva.cortinas i{background-image:url(/fondos/cortina-h.webp)}.viva.nubes i{background-image:url(/fondos/nubes-h.webp)}}
 .pf header{display:flex;align-items:center;gap:14px;background:#fbf4e4;border-radius:999px;padding:6px 22px 6px 6px;justify-self:start;box-shadow:0 6px 18px rgba(20,4,8,.35)}
 .pf h1{font:400 24px/1.1 var(--t);color:var(--ac)}
 .pf-b{border:0;border-radius:999px;min-height:46px;padding:10px 22px;background:var(--ac);color:#fff6e4;font-weight:700;font-size:17px;line-height:1.2}
 .pf-b:disabled{opacity:.5;cursor:default}.pf-b.claro{background:#fbf4e4;color:var(--ac)}.pf-b.borde{background:none;box-shadow:inset 0 0 0 2px #fbf4e4}
 .pf .fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.pf-hero{border-radius:26px;padding:24px;background:radial-gradient(circle at 88% 20%,var(--ac2),transparent 60%),var(--ac);color:#fdf3dd;box-shadow:0 14px 34px rgba(20,4,8,.45);display:grid;gap:18px;justify-items:center;text-align:center}
-.pf-hero h2{font:400 clamp(32px,9.5vw,60px)/1.06 var(--t);overflow-wrap:anywhere;margin:2px 0 10px}.pf-hero p{font-size:18px}.pf-hero .id b{font-size:21px;margin-left:4px}
-.pf-hero figure{margin:0;width:min(58vw,240px);aspect-ratio:1;border-radius:22px;overflow:hidden;background:rgba(255,244,220,.16);display:grid;place-items:center;box-shadow:0 0 0 4px #fbf4e4,0 10px 24px rgba(0,0,0,.35)}
+.pf-hero{display:grid;justify-items:center;text-align:center;color:#fdf3dd;padding:clamp(26px,9vh,90px) 0 clamp(18px,5vh,50px)}
+.pf-hero figure{margin:0;width:min(60vw,270px);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:700;background:radial-gradient(circle,var(--ac2),var(--ac));border:7px solid #dca63f;box-shadow:0 0 0 3px #6b4210,inset 0 0 0 3px #6b4210,0 22px 44px rgba(0,0,0,.6),0 0 60px rgba(255,205,110,.4)}
 .pf-hero figure img{width:100%;height:100%;object-fit:cover}
+.pf-hero .placa{position:relative;margin-top:-38px;max-width:100%;padding:12px 30px 14px;border-radius:20px;background:linear-gradient(180deg,var(--ac2),var(--ac) 65%);box-shadow:inset 0 0 0 2px #e6bd62,0 14px 30px rgba(0,0,0,.5)}
+.pf-hero h2{font:400 clamp(29px,8.4vw,54px)/1.06 var(--t);overflow-wrap:anywhere;margin:0 0 6px}.pf-hero p{font-size:17px}.pf-hero .id b{font-size:20px;margin-left:4px}
+.pf-hero .fila{margin-top:16px;justify-content:center}.pf-hero .pf-b{box-shadow:0 8px 18px rgba(0,0,0,.45)}.pf-hero .pf-b.borde{background:rgba(23,8,13,.7);box-shadow:inset 0 0 0 2px #fbf4e4}
 .pf-aviso{background:#fbf4e4;border-radius:18px;padding:12px 20px;font-weight:700}.pf-aviso .aviso{color:#8d0f1c}
 .pf-cuerpo{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
 .pf-c,.pf-datos div{background:#fbf4e4;border-radius:22px;padding:18px;box-shadow:0 8px 22px rgba(20,4,8,.32)}
-.pf h3,.pf dt,.pf .historia label{margin:0;font:700 17px/1.25 var(--c);color:var(--ac)}
-.pf-c.mascara{display:grid;grid-template-rows:auto 1fr;gap:12px}.pf-c.mascara>div{display:grid;place-items:center;min-height:150px}.pf-c.mascara svg{width:100%;max-width:230px;max-height:240px}
-.pf-datos{margin:0;display:grid;gap:10px}.pf-datos div{border-radius:18px;padding:12px 16px;display:grid;align-content:center}.pf-datos dd{margin:0;font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+.pf h3,.pf-datos label,.pf-datos b,.pf .historia label{margin:0;font:700 17px/1.25 var(--c);color:var(--ac)}
+.pf-c.mascara{display:flex;flex-direction:column;gap:12px}.pf-c.mascara img{display:block;width:100%;max-width:230px;height:auto;margin:auto}
+.pf-datos{margin:0;display:grid;gap:10px}.pf-datos div{border-radius:18px;padding:12px 16px;display:grid;align-content:center}.pf-datos p{font-size:20px;line-height:1.25}.pf-datos input{width:100%;min-height:44px;margin-top:4px;padding:6px 10px;font-size:19px;color:var(--tinta);background:#fffdf7;border:2px solid #c9b07c;border-radius:10px}.pf-datos input::placeholder{color:#7c665c}.pf-datos input:focus-visible{outline:3px solid var(--ac2);outline-offset:1px}.pf-datos .pf-b{box-shadow:0 6px 16px rgba(20,4,8,.35)}
 .pf-lado{grid-column:1/-1;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .pf-c.pieza{grid-column:1/-1;display:flex;align-items:center;gap:16px}.pf-c.pieza svg{width:62px;height:62px;flex:none}.pf-c.pieza p{font-size:21px}
 .pf-c.dinero p,.pf-c.deuda p{font:400 clamp(26px,7.4vw,38px)/1.15 var(--s);overflow-wrap:anywhere}.pf-c.deuda{background:var(--ac)}.pf .deuda h3,.pf .deuda p{color:#fdf3dd}
@@ -226,6 +235,8 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 .pf textarea::placeholder{color:#7c665c}.pf small{font-size:15px;color:#6b4a42}
 .pf ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:10px}.pf li{padding-top:10px;border-top:1px solid #dcc79b;overflow-wrap:anywhere}.pf li small{display:block}
 .pf-nota{justify-self:start;background:rgba(251,244,228,.94);border-radius:16px;padding:10px 16px;font-size:16px;max-width:60ch;text-wrap:pretty}
-@media(min-width:760px){.pf-hero{grid-template-columns:minmax(0,1fr) auto;text-align:left;justify-items:start;padding:34px 40px}.pf-hero figure{grid-column:2;grid-row:1/3;width:240px}
+@media(min-width:760px){
   .pf-cuerpo{grid-template-columns:repeat(3,minmax(0,1fr))}.pf-lado{grid-column:auto;grid-template-columns:minmax(0,1fr)}.pf .historia{grid-column:span 2}.pf .sanciones{grid-column:auto}}
-body:has(.pf) .quieto-btn{display:none}
+@media(max-width:520px){.pf header{gap:10px;padding:4px 14px 4px 4px}.pf h1{font-size:19px}.pf header .pf-b{min-height:44px;padding:8px 14px;font-size:16px}}
+.pf-c.mascara{background:radial-gradient(circle at 50% 55%,#efdfba,#c6a872)}
+@media(max-width:759px){.pf-datos{display:contents}.pf-datos div:first-child,.pf-datos .pf-b{grid-column:1/-1;order:-1}.pf-c.mascara{grid-row:span 2}}
