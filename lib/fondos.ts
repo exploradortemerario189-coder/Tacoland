@@ -23,6 +23,8 @@ export const FONDOS: { nombre: string; largo: string; tapa: [cubrir: string, des
   { nombre: 'Faroles', largo: 'Faroles de colores y luna', tapa: ['Acercar la luna', 'Alejar la luna'] },
   { nombre: 'Luces doradas', largo: 'Luces doradas sobre el agua', tapa: ['Derramar el oro', 'Escurrir el oro'] },
   { nombre: 'Dragón', largo: 'Linternas de papel y dragón', tapa: ['Llamar al dragón', 'Despedir al dragón'] },
-  { nombre: 'Olas doradas', largo: 'Olas azules con crestas de oro', tapa: ['Romper la ola', 'Retirar la ola'] },
+  { nombre: 'Olas doradas', largo: 'Olas de mosaico azul y oro', tapa: ['Tejer las olas', 'Destejer las olas'] },
   { nombre: 'Kimono', largo: 'Kimono de flores y nubes', tapa: ['Cerrar el kimono', 'Abrir el kimono'] },
+  { nombre: 'Ajedrez', largo: 'Tablero de ajedrez de tela azul', tapa: ['Montar el tablero', 'Quitar el tablero'] },
+  { nombre: 'Damasco', largo: 'Damasco verde, vino y oro', tapa: ['Desplegar el biombo', 'Plegar el biombo'] },
 ];

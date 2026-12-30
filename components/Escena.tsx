@@ -46,6 +46,8 @@ const E: Escenario[] = [
   { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#ffd36a', clase: 'sola' },
   { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#f3d78d', clase: 'sola' },
   { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#f7a08e', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#a8d0f0', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#f3d07a', clase: 'sola' },
 ];
 /** El corazón que mira: el ojo sigue al dedo y parpadea. */
 export const Joya = ({ fondo }: { fondo: number }) => fondo !== 8 ? null : <div className="joya"><img src="/fondos/corazon.webp" alt="" width={426} height={460} /><svg viewBox="0 0 426 460" aria-hidden="true"><defs><clipPath id="ojo-j"><path d="M161 217Q210 160 262 217 210 270 161 217Z" /></clipPath><radialGradient id="iris-j"><stop offset=".3" stopColor="#8fc0ea" /><stop offset=".75" stopColor="#2f6cae" /><stop offset="1" stopColor="#0f2c55" /></radialGradient></defs><g clipPath="url(#ojo-j)"><path d="M155 150H270V280H155Z" fill="#f3e6d3" /><path d="M155 150H270V200Q210 172 155 206Z" fill="#7d5a48" opacity=".45" /><g className="iris"><circle cx="211" cy="215" r="26" fill="url(#iris-j)" /><circle cx="211" cy="215" r="11" fill="#070b14" /><circle cx="203" cy="206" r="5.5" fill="#fff" /></g><path className="parpado" d="M155 150H270V280H155Z" fill="#8d1420" stroke="#d9a441" strokeWidth="5" /></g></svg></div>;
