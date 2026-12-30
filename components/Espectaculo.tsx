@@ -4,6 +4,7 @@ import type { Estado } from '@/lib/estado';
 import { MENSAJES, type Mensajes } from '@/lib/mensajes';
 import { Abanico, Calas, Cenefa, Estrella, Lampara, Luna, Marco, Ojo, Simbolo, Sol, Teatro, Tintas, Vela } from './Arte';
 import Perfil from './Perfil';
+import Tienda from './Tienda';
 import Rueda, { type Habitacion } from './Rueda';
 
 const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties;
@@ -32,7 +33,7 @@ export function useAccion() {
 }
 export const Aviso = ({ children }: { children?: ReactNode }) => <div role="alert" aria-live="assertive">{children ? <p className="aviso">{children}</p> : null}</div>;
 
-function Dialogo({ abierto, cerrar, titulo, children }: { abierto: boolean; cerrar: () => void; titulo: string; children: ReactNode }) {
+export function Dialogo({ abierto, cerrar, titulo, children }: { abierto: boolean; cerrar: () => void; titulo: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const x = ref.current; if (!x) return; if (abierto && !x.open) x.showModal(); if (!abierto && x.open) x.close(); }, [abierto]);
   return <dialog ref={ref} onClose={cerrar} aria-labelledby="dlg"><Marco><h2 id="dlg" className="titulo chico">{titulo}</h2>{children}</Marco></dialog>;
@@ -248,10 +249,11 @@ function Habitaciones({ e, setE }: P) {
   </main>;
 }
 function Credencial({ e, salir }: P) {
-  const [perfil, setPerfil] = useState(false);
-  useLayoutEffect(() => { scrollTo(0, 0); }, [perfil]);
+  const [vista, setVista] = useState<'' | 'perfil' | 'tienda'>('');
+  useLayoutEffect(() => { scrollTo(0, 0); }, [vista]);
   const p = e.pieza!, f = (x: string) => new Date(x).toLocaleString('es-GT', { dateStyle: 'long', timeStyle: 'short' });
-  if (perfil) return <Perfil e={e} volver={() => setPerfil(false)} />;
+  if (vista === 'perfil') return <Perfil e={e} volver={() => setVista('')} />;
+  if (vista === 'tienda') return <Tienda volver={() => setVista('')} />;
   return <main className="escena" style={{ paddingTop: 68 }}><div className="telon" />
     <article className="credencial sube"><Abanico className="abanico" /><p className="marca">TACOLAND</p><p className="sub">ESTA ES TU NUEVA IDENTIDAD</p><Nombre retraso={.3}>{e.identidad!.nombre}</Nombre>
       <div className="cred-cuerpo"><img src="/api/carta" alt={`Carta original de ${p.nombre}, piezas ${p.bando}`} />
@@ -260,6 +262,6 @@ function Credencial({ e, salir }: P) {
           <div><dt>Bloque</dt><dd>{e.bloque}</dd></div><div><dt>Estado</dt><dd>Participación confirmada</dd></div><div><dt>Confirmado</dt><dd style={{ fontSize: 18 }}>{f(e.habitacion!.confirmada_en)}</dd></div><div><dt>ID</dt><dd className="codigo" style={{ fontSize: 18 }}>{e.codigo}</dd></div></dl></div>
     </article>
     <p className="cierre sube" style={d(1.4)}>{'TU PIEZA HA SIDO REVELADA.\nTU IDENTIDAD HA CAMBIADO.\nTU HABITACIÓN HA SIDO ELEGIDA.\n'}{e.mensajes.final_cierre}</p>
-    <div className="botones"><button className="boton" onClick={() => setPerfil(true)}>VER MI PERFIL</button><button className="boton sec" onClick={salir}>Cerrar sesión</button></div>
+    <div className="botones"><button className="boton" onClick={() => setVista('perfil')}>VER MI PERFIL</button><button className="boton" onClick={() => setVista('tienda')}>IR A LA TIENDA</button><button className="boton sec" onClick={salir}>Cerrar sesión</button></div>
   </main>;
 }

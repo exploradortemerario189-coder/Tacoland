@@ -3,6 +3,7 @@ import { Aviso, cuerpo, json, ruta } from '@/lib/http';
 import { huella } from '@/lib/cripto.mjs';
 import { comprobar, leerCodigo } from '@/lib/ingreso';
 import { numeroMascara } from '@/lib/perfil';
+import { comprar, tiendaDe } from '@/lib/tienda';
 export const dynamic = 'force-dynamic';
 
 /** Lo que el servidor de Minecraft necesita para vestir a cada jugador. Nada más sale por aquí. */
@@ -19,7 +20,30 @@ export const POST = ruta(async (req) => {
   const sql = bd(), llave = req.headers.get('x-tacoland-llave') ?? '';
   if (!llave || !(await sql`select 1 from tacoland.juego_llaves where huella = ${huella(llave)}`).length) throw new Aviso('LLAVE', 401, 'Llave del servidor no válida.');
   const b = await cuerpo(req);
-  if (b.accion === 'estado') return json({ jugadores: await datosDe(sql, (Array.isArray(b.jugadores) ? b.jugadores : []).slice(0, 100).map(String)) });
+  const quien = async () => { const [v] = await sql`select participante_id from tacoland.juego_vinculos where jugador = ${String(b.jugador ?? '')}`; if (!v) throw new Aviso('SIN_VINCULO', 409, 'Primero ingresa con tu ID y tu PIN.'); return v.participante_id as number; };
+  if (b.accion === 'estado') {
+    const js = (Array.isArray(b.jugadores) ? b.jugadores : []).slice(0, 100).map(String);
+    // Primero se paga con lo que ya se sabía de cada quien; después se anota que siguen conectados
+    await sql`select tacoland.pagar()`; await sql`update tacoland.juego_vinculos set visto = now() where jugador = any(${js})`;
+    const [jugadores, saldos, pendientes] = await Promise.all([datosDe(sql, js),
+      sql`select v.jugador, f.dinero::float8, f.deuda::float8 from tacoland.juego_vinculos v join tacoland.perfiles f using (participante_id) where v.jugador = any(${js})`,
+      sql`select v.jugador, c.id::int, c.nombre, c.item, (c.cantidad * c.unidades)::int as cantidad from tacoland.compras c join tacoland.juego_vinculos v using (participante_id) where c.estado = 'pendiente' and v.jugador = any(${js}) order by c.id limit 300`]);
+    return json({ jugadores, saldos: Object.fromEntries(saldos.map((s) => [s.jugador, [s.dinero, s.deuda]])), pendientes });
+  }
+  if (b.accion === 'tienda') { const t = await tiendaDe(await quien()); return json({ abierta: t.abierta, dinero: t.dinero, deuda: t.deuda, pagos: t.pagos, productos: t.productos }); }
+  if (b.accion === 'comprar') {
+    await sql`select tacoland.pagar()`; const id = await quien(), compra = await comprar(id, b, 'juego');
+    const [c] = await sql`select c.id::int, c.nombre, c.item, (c.cantidad * c.unidades)::int as cantidad, c.total::float8, c.estado, f.dinero::float8 from tacoland.compras c join tacoland.perfiles f using (participante_id) where c.id = ${compra}`;
+    return json(c);
+  }
+  if (b.accion === 'entregado') { await sql`update tacoland.compras set estado = 'entregada', cerrada_en = now() where estado = 'pendiente' and id = any(${(Array.isArray(b.compras) ? b.compras : []).slice(0, 300).map(Number).filter(Number.isSafeInteger)}::bigint[])`; return json({ ok: true }); }
+  if (b.accion === 'fallida') {
+    // El juego no reconoce ese objeto: se devuelve el dinero y el producto sale de la venta
+    const id = Number(b.compra); if (!Number.isSafeInteger(id)) throw new Aviso('INVALIDO', 400, 'Solicitud inválida.');
+    const [r] = await sql`select tacoland.devolver(${id}) as bien`;
+    if (r.bien) { await sql`update tacoland.productos set activo = false where id = (select producto_id from tacoland.compras where id = ${id})`; await sql`insert into tacoland.historial (actor, accion, detalle) values ('minecraft', 'compra devuelta: el juego no reconoce el objeto', ${sql.json({ compra: id })})`; }
+    return json({ ok: true });
+  }
   if (b.accion !== 'ingresar') throw new Aviso('INVALIDO', 400, 'Solicitud inválida.');
   const jugador = String(b.jugador ?? '').slice(0, 64), nombre = String(b.nombre ?? '').slice(0, 64);
   if (!jugador || !nombre) throw new Aviso('INVALIDO', 400, 'Solicitud inválida.');

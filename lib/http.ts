@@ -22,6 +22,14 @@ const TEXTOS: Record<string, string> = {
   HABITACION_OCUPADA: 'Alguien acaba de confirmar esa habitación. Elige otra.',
   HABITACION_INVALIDA: 'Esa habitación no existe.',
   ORIGEN: 'Solicitud no permitida.',
+  // tienda
+  TIENDA_CERRADA: 'La tienda está cerrada por ahora.',
+  SIN_TERMINAR: 'Primero termina tu recorrido en la página.',
+  UNIDADES_INVALIDAS: 'Elige entre 1 y 64.',
+  PRODUCTO_NO_DISPONIBLE: 'Ese producto ya no está a la venta.',
+  PRECIO_CAMBIO: 'El precio acaba de cambiar. Revísalo antes de comprar.',
+  SIN_EXISTENCIAS: 'No quedan suficientes de ese producto.',
+  SIN_DINERO: 'No te alcanza el dinero.',
   // administración
   CATALOGO_BLOQUEADO: 'El catálogo quedó cerrado al asignarse la primera identidad.',
   INVENTARIO_BLOQUEADO: 'El inventario quedó cerrado al confirmarse la primera pieza.',
