@@ -1,11 +1,12 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { memo, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Estado } from '@/lib/estado';
 import { Simbolo } from './Arte';
+import { COLORES, dibujarMarco, MARCOS } from '@/lib/marcos';
 import Escena from './Escena';
 import { Aviso, pedir, useAccion } from './Espectaculo';
 
-type Datos = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: boolean };
+type Datos = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number; sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: boolean };
 const LIMITE = 2000;
 
 /** Recorta al centro y reduce la foto en el teléfono; así pesa poco y no lleva la ubicación donde se tomó. */
@@ -22,7 +23,20 @@ export async function prepararFoto(archivo: File, lado = 720): Promise<string> {
   } finally { URL.revokeObjectURL(url); }
 }
 const cifra = (v: number) => v.toLocaleString('es-GT');
-const FALTA = 'Sin registrar';
+const FALTA = 'Sin registrar', FONDOS = ['Rombos', 'Noche azul', 'Estrellas rojas'];
+const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+const Aro = memo(({ marco, color }: { marco: number; color: number }) => <svg className="aro" viewBox="-190 -190 380 380" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dibujarMarco(marco, color) }} />);
+Aro.displayName = 'Aro';
+type Adorno = Partial<Pick<Datos, 'fondo' | 'marco' | 'color'>>;
+function Decorar({ p, elegir, ocupado }: { p: Datos; elegir: (c: Adorno) => void; ocupado: boolean }) {
+  const grupo = (titulo: string, clase: string, k: keyof Adorno, nombres: readonly string[], dibujo: (i: number) => ReactNode) => <fieldset className={clase}><legend>{titulo}</legend><div>
+    {nombres.map((x, i) => <label key={x}><input type="radio" name={k} checked={p[k] === i} disabled={ocupado && k === 'fondo'} onChange={() => elegir({ [k]: i })} />{dibujo(i)}<span>{x}</span></label>)}</div></fieldset>;
+  return <section className="pf-c decorar" id="decorar"><h3>Decora tu perfil</h3>
+    {grupo('Marco de la foto', 'marcos', 'marco', MARCOS, (i) => <Aro marco={i} color={p.color} />)}
+    {grupo('Color del marco', 'colores', 'color', COLORES.map((x) => x.nombre), (i) => <i style={{ background: `linear-gradient(135deg,${COLORES[i].c} 50%,${COLORES[i].b} 50%)`, borderColor: COLORES[i].d, outlineColor: COLORES[i].o }} />)}
+    {grupo('Fondo', 'fondos', 'fondo', FONDOS, (i) => <img src={`/fondos/mini-${i}.webp`} alt="" width={180} height={240} loading="lazy" />)}
+    <small>Lo que elijas se guarda solo.</small></section>;
+}
 export default function Perfil({ e, volver }: { e: Estado; volver: () => void }) {
   const { ocupado, error, hacer } = useAccion();
   const [p, setP] = useState<Datos | null>(null), [texto, setTexto] = useState(''), [nombre, setNombre] = useState(''), [edad, setEdad] = useState(''), [listo, setListo] = useState('');
@@ -33,18 +47,32 @@ export default function Perfil({ e, volver }: { e: Estado; volver: () => void })
   const mover = (c: boolean) => { setCerrado(c); if (c) scrollTo({ top: 0 }); setTimeout(() => (c ? abre : cierra).current?.focus({ preventScroll: true }), 60); };
   const datos = (x: Datos) => { setNombre(x.nombre ?? ''); setEdad(String(x.edad ?? '')); };
   useEffect(() => { hacer(async () => { const x = await pedir<Datos>('/api/perfil'); setP(x); setTexto(x.historia); datos(x); }); }, [hacer]);
-  const guardar = (c: object, ok: string) => { setListo(''); hacer(async () => { const x = await pedir<Datos>('/api/perfil', c); setP(x); if ('historia' in c) setTexto(x.historia); if ('nombre' in c) datos(x); setListo(ok); }); };
+  const guardar = (c: object, ok: string) => { setListo(''); hacer(async () => { const x = await pedir<Datos>('/api/perfil', c); setP((q) => ({ ...x, ...(q && { fondo: q.fondo, marco: q.marco, color: q.color }) })); if ('historia' in c) setTexto(x.historia); if ('nombre' in c) datos(x); setListo(ok); }); };
+  // La decoración se ve al momento y se guarda en orden; si algo falla, vuelve a lo último guardado
+  const cola = useRef(Promise.resolve()), [decora, setDecora] = useState(false), [mudando, setMudando] = useState(false), [fallo, setFallo] = useState('');
+  const mandar = (c: Adorno) => { const r = cola.current.then(async () => { try { await pedir('/api/perfil', c); setFallo(''); return true; } catch (er) { setFallo((er as Error).message); const x = await pedir<Datos>('/api/perfil').catch(() => null); if (x) setP((q) => q && { ...q, fondo: x.fondo, marco: x.marco, color: x.color }); return false; } }); cola.current = r.then(() => {}); return r; };
+  const elegir = async (c: Adorno) => {
+    setListo('');
+    if (c.fondo === undefined) { setP((q) => q && { ...q, ...c }); mandar(c); return; }
+    // El fondo se cambia a escondidas: se cubre la escena, se cambia y se vuelve a descubrir
+    setMudando(true); setCerrado(true);
+    const [ok] = await Promise.all([mandar(c), espera(2300)]);
+    if (ok) setP((q) => q && { ...q, ...c });
+    await espera(600); setCerrado(false); setMudando(false);
+    setTimeout(() => document.querySelector<HTMLInputElement>('.fondos input:checked')?.focus({ preventScroll: true }), 80);
+  };
   const cambio = !!p && texto.trim() !== p.historia, cambioDatos = !!p && (nombre.trim() !== (p.nombre ?? '') || edad !== String(p.edad ?? ''));
   const salir = () => { if (!(cambio || cambioDatos) || confirm('Tienes cambios sin guardar. ¿Salir de todos modos?')) volver(); };
   const v = (x: string | number | null | undefined) => (p ? x ?? FALTA : '…');
-  return <><main className={`pf f${p?.fondo ?? 0}`} inert={telon && cerrado}>{p && <Escena fondo={p.fondo} />}
+  return <><main className={`pf f${p?.fondo ?? 0}`} inert={telon && cerrado}>{p && <Escena key={p.fondo} fondo={p.fondo} />}
     <header><button className="pf-b" onClick={salir}>Volver</button><h1>Mi perfil</h1></header>
     <section className="pf-hero">
-      <figure>{p?.foto ? <img src={`/api/perfil/foto?v=${p.foto}`} alt="Tu foto de perfil" /> : <span>Aún sin foto</span>}</figure>
+      <figure className="retrato"><div>{p?.foto ? <img src={`/api/perfil/foto?v=${p.foto}`} alt="Tu foto de perfil" /> : <span>Aún sin foto</span>}</div>{p && <Aro marco={p.marco} color={p.color} />}</figure>
       <div className="placa"><p>Identidad</p><h2>{e.identidad?.nombre ?? 'Aún sin identidad'}</h2><p className="id">ID <b className="codigo">{e.codigo}</b></p></div>
       <input ref={archivo} type="file" accept="image/*" hidden onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return; setListo(''); hacer(async () => { setP(await pedir('/api/perfil', { foto: await prepararFoto(f) })); setListo('Foto guardada.'); }); }} />
-      <div className="fila"><button className="pf-b claro" disabled={!p || ocupado} onClick={() => archivo.current?.click()}>{p?.foto ? 'Cambiar foto' : 'Poner una foto'}</button>{p?.foto && <button className="pf-b borde" disabled={ocupado} onClick={() => guardar({ foto: null }, 'Foto quitada.')}>Quitar foto</button>}{telon && <button ref={cierra} className="pf-b borde" onClick={() => mover(true)}>{nubes ? 'Cubrir con nubes' : 'Cerrar cortinas'}</button>}</div></section>
-    {(error || listo) && <div className="pf-aviso">{listo && <p role="status">{listo}</p>}<Aviso>{error}</Aviso></div>}
+      <div className="fila"><button className="pf-b claro" disabled={!p || ocupado} onClick={() => archivo.current?.click()}>{p?.foto ? 'Cambiar foto' : 'Poner una foto'}</button>{p?.foto && <button className="pf-b borde" disabled={ocupado} onClick={() => guardar({ foto: null }, 'Foto quitada.')}>Quitar foto</button>}{p && <button className="pf-b borde" aria-expanded={decora} aria-controls="decorar" onClick={() => setDecora(!decora)}>{decora ? 'Terminar de decorar' : 'Decorar'}</button>}{telon && <button ref={cierra} className="pf-b borde" onClick={() => mover(true)}>{nubes ? 'Cubrir con nubes' : 'Cerrar cortinas'}</button>}</div></section>
+    {(error || fallo || listo) && <div className="pf-aviso">{listo && <p role="status">{listo}</p>}<Aviso>{error || fallo}</Aviso></div>}
+    {p && decora && <Decorar p={p} elegir={elegir} ocupado={mudando} />}
     <div className="pf-cuerpo">
       <section className="pf-c mascara"><h3>Mi máscara</h3>{p && (p.mascara ? <img src={`/api/perfil/mascara?v=${encodeURIComponent(e.identidad?.nombre ?? '')}`} alt={`Máscara de ${e.identidad?.nombre}`} /> : <p>Aparecerá cuando recibas tu identidad.</p>)}</section>
       <form className="pf-datos" onSubmit={(ev) => { ev.preventDefault(); guardar({ nombre, edad }, 'Datos guardados.'); }}>
@@ -61,7 +89,7 @@ export default function Perfil({ e, volver }: { e: Estado; volver: () => void })
         <div className="fila"><button className="pf-b" disabled={!cambio || ocupado}>{ocupado ? 'Guardando…' : 'Guardar historia'}</button><small id="cuenta">{texto.length} de {LIMITE} letras</small></div></form>
       <section className="pf-c sanciones"><h3>Sanciones</h3>{!p ? <p>…</p> : p.sanciones.length ? <ul>{p.sanciones.map((s) => <li key={s.id}>{s.motivo}<small>{new Date(s.creada_en).toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}</small></li>)}</ul> : <p>No tienes sanciones.</p>}</section>
     </div>
-    <p className="pf-nota">Solo tú y la administración pueden ver este perfil. Puedes cambiar tu foto, tu nombre, tu edad y tu historia; si otro dato no es correcto, avisa a la administración.</p>
+    <p className="pf-nota">Solo tú y la administración pueden ver este perfil. Puedes cambiar tu foto, tu nombre, tu edad, tu historia y la decoración; si otro dato no es correcto, avisa a la administración.</p>
   </main>
-    {telon && <div className={`cortinaje${nubes ? ' nublado' : ''}${cerrado ? ' cerrado' : ''}`} inert={!cerrado} onClick={() => mover(false)}>{nubes ? <>{[1, 2, 3, 4].map((k) => <s key={k} className={`n${k}`}><b /></s>)}{[[14, 16, 54], [74, 12, 34], [82, 63, 60], [20, 72, 40], [58, 86, 28], [44, 25, 24]].map(([x, y, r], k) => <svg key={k} viewBox="-50 -50 100 100" style={{ left: `${x}%`, top: `${y}%`, width: r * 1.6, animationDelay: `${k * -.7}s` }}><path d="M0-50 5-12 18-18 12-5 50 0 12 5 18 18 5 12 0 50-5 12-18 18-12 5-50 0-12-5-18-18-5-12Z" fill="#ffe7a6" stroke="#9a6418" strokeWidth="1.5" /></svg>)}</> : <><i /><i /></>}<button ref={abre} className="pf-b" onClick={(ev) => { ev.stopPropagation(); mover(false); }}>{nubes ? 'Despejar nubes' : 'Abrir cortinas'}</button></div>}</>;
+    {telon && <div className={`cortinaje${nubes ? ' nublado' : ''}${cerrado ? ' cerrado' : ''}${mudando ? ' mudando' : ''}`} inert={!cerrado || mudando} onClick={() => mover(false)}>{nubes ? <>{[1, 2, 3, 4].map((k) => <s key={k} className={`n${k}`}><b /></s>)}{[[14, 16, 54], [74, 12, 34], [82, 63, 60], [20, 72, 40], [58, 86, 28], [44, 25, 24]].map(([x, y, r], k) => <svg key={k} viewBox="-50 -50 100 100" style={{ left: `${x}%`, top: `${y}%`, width: r * 1.6, animationDelay: `${k * -.7}s` }}><path d="M0-50 5-12 18-18 12-5 50 0 12 5 18 18 5 12 0 50-5 12-18 18-12 5-50 0-12-5-18-18-5-12Z" fill="#ffe7a6" stroke="#9a6418" strokeWidth="1.5" /></svg>)}</> : <><i /><i /></>}<button ref={abre} className="pf-b" onClick={(ev) => { ev.stopPropagation(); mover(false); }}>{nubes ? 'Despejar nubes' : 'Abrir cortinas'}</button></div>}</>;
 }

@@ -214,10 +214,19 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 .pf-b{border:0;border-radius:999px;min-height:46px;padding:10px 22px;background:var(--ac);color:#fff6e4;font-weight:700;font-size:17px;line-height:1.2}
 .pf-b:disabled{opacity:.5;cursor:default}.pf-b.claro{background:#fbf4e4;color:var(--ac)}.pf-b.borde{background:none;box-shadow:inset 0 0 0 2px #fbf4e4}
 .pf .fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.pf-hero{display:grid;justify-items:center;text-align:center;color:#fdf3dd;padding:clamp(26px,9vh,90px) 0 clamp(18px,5vh,50px)}
-.pf-hero figure{margin:0;width:min(60vw,270px);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:700;background:radial-gradient(circle,var(--ac2),var(--ac));border:7px solid #dca63f;box-shadow:0 0 0 3px #6b4210,inset 0 0 0 3px #6b4210,0 22px 44px rgba(0,0,0,.6),0 0 60px rgba(255,205,110,.4)}
-.pf-hero figure img{width:100%;height:100%;object-fit:cover}
-.pf-hero .placa{position:relative;margin-top:-38px;max-width:100%;padding:12px 30px 14px;border-radius:20px;background:linear-gradient(180deg,var(--ac2),var(--ac) 65%);box-shadow:inset 0 0 0 2px #e6bd62,0 14px 30px rgba(0,0,0,.5)}
+.pf-hero{display:grid;justify-items:center;text-align:center;color:#fdf3dd;padding:clamp(6px,4vh,44px) 0 clamp(18px,5vh,50px)}
+.pf-hero .retrato{position:relative;margin:0;width:min(90vw,410px);aspect-ratio:1;filter:drop-shadow(0 16px 26px rgba(0,0,0,.5))}
+.retrato div{position:absolute;inset:16.8%;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:700;background:radial-gradient(circle,var(--ac2),var(--ac))}
+.retrato img{width:100%;height:100%;object-fit:cover}.aro{display:block;width:100%;height:100%;overflow:visible}.retrato .aro{position:absolute;inset:0}
+.aro .brilla,.aro .aguja,.aro .flota,.aro .salta{transform-box:fill-box;transform-origin:center}
+.retrato .brilla{animation:titila 2.8s ease-in-out infinite alternate}.retrato g:nth-of-type(odd)>.brilla{animation-delay:-1.4s}.retrato .aguja{animation:brujula 7s ease-in-out infinite}.retrato .flota{animation:flotar 5s ease-in-out infinite alternate}.retrato .lento{animation-duration:7s;animation-delay:-3s}.retrato .salta{animation:saltito 4.5s ease-in-out infinite}
+@keyframes titila{from{transform:scale(.7)}to{transform:scale(1.12) rotate(8deg)}}@keyframes brujula{0%,100%{transform:rotate(-14deg)}22%{transform:rotate(38deg)}34%{transform:rotate(24deg)}60%{transform:rotate(-52deg)}72%{transform:rotate(-38deg)}}@keyframes flotar{from{transform:translateX(-7px)}to{transform:translateX(7px)}}@keyframes saltito{0%,78%,100%{transform:none}84%{transform:translateY(-7px) rotate(-5deg)}90%{transform:translateY(0) rotate(4deg)}95%{transform:translateY(-3px)}}
+.decorar{display:grid;gap:18px}.decorar fieldset{border:0;margin:0;padding:0;min-width:0}.decorar legend{padding:0;margin-bottom:8px;font-weight:700;font-size:17px}
+.decorar fieldset div{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}.decorar .colores div{grid-template-columns:repeat(4,minmax(0,1fr))}
+.decorar label{position:relative;display:grid;justify-items:center;gap:4px;padding:6px 4px 8px;border-radius:16px;text-align:center;font-size:16px;line-height:1.2;cursor:pointer}.decorar input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.decorar label:has(:checked){background:#fffdf7;box-shadow:0 0 0 3px var(--ac);font-weight:700}.decorar label:has(:focus-visible){outline:3px solid var(--ac2);outline-offset:4px}
+.decorar .colores i{width:44px;height:44px;border-radius:50%;border:4px solid;outline:3px solid;margin:4px}.decorar .fondos img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:11px}
+.pf-hero .placa{position:relative;margin-top:clamp(-46px,-9vw,-30px);max-width:100%;padding:12px 30px 14px;border-radius:20px;background:linear-gradient(180deg,var(--ac2),var(--ac) 65%);box-shadow:inset 0 0 0 2px #e6bd62,0 14px 30px rgba(0,0,0,.5)}
 .pf-hero h2{font:400 clamp(29px,8.4vw,54px)/1.06 var(--t);overflow-wrap:anywhere;margin:0 0 6px}.pf-hero p{font-size:17px}.pf-hero .id b{font-size:20px;margin-left:4px}
 .pf-hero .fila{margin-top:16px;justify-content:center}.pf-hero .pf-b{box-shadow:0 8px 18px rgba(0,0,0,.45)}.pf-hero .pf-b.borde{background:rgba(23,8,13,.7);box-shadow:inset 0 0 0 2px #fbf4e4}
 .pf-aviso{background:#fbf4e4;border-radius:18px;padding:12px 20px;font-weight:700}.pf-aviso .aviso{color:#8d0f1c}
@@ -260,3 +269,6 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 .cortinaje svg{position:absolute;translate:-50% -50%;opacity:0;transition:opacity .4s;filter:drop-shadow(0 0 10px rgba(255,214,120,.9));animation:destello 3.6s ease-in-out infinite alternate}.cortinaje.cerrado svg{opacity:1;transition:opacity .8s 1.4s}
 @keyframes destello{from{transform:scale(.62) rotate(-8deg)}to{transform:scale(1.05) rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.cortinaje s,.cortinaje svg{transition-duration:.01ms!important;transition-delay:0s!important}.cortinaje s b,.cortinaje svg{animation:none!important}}
+.cortinaje.mudando .pf-b{visibility:hidden}
+@media(min-width:760px){.decorar .marcos div{grid-template-columns:repeat(5,minmax(0,1fr))}.decorar .colores div{grid-template-columns:repeat(7,92px)}.decorar .fondos div{grid-template-columns:repeat(3,180px)}}
+@media(prefers-reduced-motion:reduce){.retrato .aro *{animation:none!important}}

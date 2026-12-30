@@ -57,7 +57,7 @@ function Participantes({ d, enviar }: { d: any; enviar: Enviar }) {
     <Tabla filas={filas} accion={(p) => <div className="fila" style={{ flexWrap: 'nowrap' }}>{p.bloqueado && <button className="btn claro" onClick={() => enviar('desbloquear', { participante: p.id }, `${p.codigo} puede volver a intentar.`)}>Desbloquear</button>}<button className="btn claro" onClick={() => { setQuien(p); scrollTo({ top: 0 }); }}>Excepción</button></div>} /></>;
 }
 function Perfiles({ d, enviar }: { d: any; enviar: Enviar }) {
-  return <><p className="nota">Cada quien ve solo su propio perfil, al terminar el recorrido, y ahí puede cambiar su nombre, su edad, su foto y su historia. Todo lo demás solo se cambia aquí. El género es el que cada quien indicó al recibir su identidad. Reiniciar el espectáculo no borra los perfiles, el dinero ni las sanciones, y la exportación CSV no los incluye.</p>
+  return <><p className="nota">Cada quien ve solo su propio perfil, al terminar el recorrido, y ahí puede cambiar su nombre, su edad, su foto, su historia, su fondo y el marco de la foto. Todo lo demás solo se cambia aquí. El género es el que cada quien indicó al recibir su identidad. Reiniciar el espectáculo no borra los perfiles, el dinero ni las sanciones, y la exportación CSV no los incluye.</p>
     <section className="pz-grid">{d.participantes.map((p: any) => <PerfilAdmin key={p.id} p={p} sanciones={d.sanciones.filter((y: any) => y.participante_id === p.id)} x={d.perfiles.find((y: any) => y.participante_id === p.id) ?? { nombre: null, edad: null, historia: '', foto: null, deuda: 0, dinero: 0, fondo: 0 }} enviar={enviar} />)}</section></>;
 }
 function PerfilAdmin({ p, x, sanciones, enviar }: { p: any; x: any; sanciones: any[]; enviar: Enviar }) {

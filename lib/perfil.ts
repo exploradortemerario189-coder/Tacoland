@@ -1,9 +1,10 @@
 import 'server-only';
 import { bd } from './bd';
 import { Aviso } from './http';
+import { COLORES, MARCOS } from './marcos';
 import { mascara, NOMBRES } from './mascaras.mjs';
 
-export type Perfil = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number;
+export type Perfil = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number;
   sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: boolean };
 
 // Si la administración cambia un nombre, la máscara se sigue encontrando por su número de identidad
@@ -23,7 +24,7 @@ export async function imagenMascara(id: number) {
 export async function perfilDe(id: number): Promise<Perfil> {
   const [[p], sanciones] = await Promise.all([
     bd()`select f.nombre, f.edad, coalesce(f.historia, '') as historia, (extract(epoch from f.foto_en) * 1000)::float8 as foto, coalesce(f.deuda, 0)::float8 as deuda, coalesce(f.dinero, 0)::float8 as dinero,
-           coalesce(f.fondo, 0)::int as fondo, ai.genero, ai.identidad_id, i.nombre as identidad
+           coalesce(f.fondo, 0)::int as fondo, coalesce(f.marco, 0)::int as marco, coalesce(f.color, 0)::int as color, ai.genero, ai.identidad_id, i.nombre as identidad
          from tacoland.participantes q left join tacoland.perfiles f on f.participante_id = q.id
          left join tacoland.asignacion_identidad ai on ai.participante_id = q.id left join tacoland.identidades i on i.id = ai.identidad_id where q.id = ${id}`,
     bd()`select id::int, motivo, creada_en from tacoland.sanciones where participante_id = ${id} order by id desc`]);
@@ -53,6 +54,14 @@ export function leerDatos(b: any) {
   const c: { nombre?: string | null; edad?: number | null } = {};
   if (typeof b.nombre === 'string') { c.nombre = b.nombre.replace(/[\u0000-\u001f\u007f]/g, ' ').trim() || null; if ((c.nombre?.length ?? 0) > 80) throw new Aviso('INVALIDO', 400, 'El nombre puede tener hasta 80 letras.'); }
   if (b.edad !== undefined) { c.edad = b.edad === '' || b.edad === null ? null : Number(b.edad); if (c.edad !== null && !(Number.isInteger(c.edad) && c.edad >= 1 && c.edad <= 120)) throw new Aviso('INVALIDO', 400, 'Escribe la edad en años, entre 1 y 120.'); }
+  return c;
+}
+/** Decoración del perfil: fondo, marco de la foto y color del marco. */
+export function leerDecoracion(b: any) {
+  const c: { fondo?: number; marco?: number; color?: number } = {};
+  for (const [k, tope] of [['fondo', 3], ['marco', MARCOS.length], ['color', COLORES.length]] as const) if (b[k] !== undefined) {
+    if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] >= tope) throw new Aviso('INVALIDO', 400, 'Esa opción no existe.');
+    c[k] = b[k]; }
   return c;
 }
 export const respuestaFoto = (f: any) => {
