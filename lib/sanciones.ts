@@ -1,0 +1,5 @@
+export type Sancion = { id: number; motivo: string; efecto: 'descuento' | 'tienda' | 'aviso'; porcentaje: number | null; creada_en: string; hasta: string | null; activa: boolean; faltan: number | null };
+/** Lo que hace la sanción, dicho igual en el panel, en el perfil y en el juego. */
+export const queHace = (s: { efecto: string; porcentaje: number | null }) => (s.efecto === 'descuento' ? `Gana ${s.porcentaje} % menos en cada pago` : s.efecto === 'tienda' ? 'No puede comprar en la tienda' : 'Aviso, sin efecto en el dinero');
+export const duracion = (seg: number) => { const m = Math.max(1, Math.ceil(seg / 60)), h = Math.floor(m / 60), d = Math.floor(h / 24), u = (n: number, x: string) => `${n} ${x}${n === 1 ? '' : 's'}`; return d ? u(d, 'día') + (h % 24 ? ` y ${u(h % 24, 'hora')}` : '') : h ? u(h, 'hora') + (m % 60 ? ` y ${m % 60} min` : '') : `${m} min`; };
+export const cuanto = (s: { activa: boolean; faltan: number | null }) => (!s.activa ? 'Cumplida' : s.faltan === null ? 'Hasta que la administración la quite' : `Termina en ${duracion(s.faltan)}`);

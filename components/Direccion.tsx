@@ -4,11 +4,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import { pedir } from './Espectaculo';
 import { Tintas } from './Arte';
 import Perfil, { prepararFoto } from './Perfil';
+import { cuanto, queHace } from '@/lib/sanciones';
+import Sanciones from './Sanciones';
 import TiendaAdmin from './TiendaAdmin';
 
 const hora = (d: string | null) => (d ? new Date(d).toLocaleString('es-GT', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const ETAPAS: Record<string, string> = { invitacion: 'Invitación', escenario: 'Escenario', pieza: 'Eligiendo pieza', significado: 'Pieza revelada', identidad: 'Identidad revelada', habitacion: 'Eligiendo habitación', final: 'Credencial final' };
-const TABS = ['Resumen', 'Participantes', 'Perfiles', 'Tienda', 'Piezas', 'Identidades', 'Habitaciones', 'Configuración', 'Historial'] as const;
+const TABS = ['Resumen', 'Participantes', 'Perfiles', 'Tienda', 'Sanciones', 'Piezas', 'Identidades', 'Habitaciones', 'Configuración', 'Historial'] as const;
 export type Enviar = (accion: string, cuerpo: any, ok?: string) => Promise<boolean>;
 
 type Ver = (id: number) => void;
@@ -35,7 +37,7 @@ export default function Direccion() {
     <nav aria-label="Secciones">{TABS.map((t) => <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setMsj(null); }}>{t}</button>)}</nav>
     <main>
       {msj && <p role="status" className={msj.mal ? 'mal' : 'bien'}>{msj.t}</p>}
-      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} ver={ver} />}{tab === 'Perfiles' && <Perfiles d={d} enviar={enviar} ver={ver} />}{tab === 'Tienda' && <TiendaAdmin d={d} enviar={enviar} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
+      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} ver={ver} />}{tab === 'Perfiles' && <Perfiles d={d} enviar={enviar} ver={ver} />}{tab === 'Tienda' && <TiendaAdmin d={d} enviar={enviar} />}{tab === 'Sanciones' && <Sanciones d={d} enviar={enviar} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
       {tab === 'Habitaciones' && <Habitaciones d={d} />}{tab === 'Configuración' && <Configuracion d={d} enviar={enviar} />}{tab === 'Historial' && <Historial d={d} />}
     </main></div></>;
 }
@@ -75,15 +77,14 @@ function Perfiles({ d, enviar, ver }: { d: any; enviar: Enviar; ver: Ver }) {
 }
 function PerfilAdmin({ p, x, sanciones, enviar, ver, oculto }: { p: any; x: any; sanciones: any[]; enviar: Enviar; ver: Ver; oculto: boolean }) {
   // Solo se guarda lo que se tocó aquí, para no pisar una historia que el participante cambie al mismo tiempo
-  const [f, setF] = useState<Record<string, string>>({}), [malo, setMalo] = useState(''), [nueva, setNueva] = useState('');
+  const [f, setF] = useState<Record<string, string>>({}), [malo, setMalo] = useState('');
   const v = (k: string) => f[k] ?? String(x[k] ?? ''), s = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
   return <form className="pz-card" style={oculto ? { display: 'none' } : undefined} onSubmit={async (e) => { e.preventDefault(); if (await enviar('perfil', { participante: p.id, ...f }, `Perfil de ${p.codigo} guardado.`)) setF({}); }}>
     <div className="cab cara">{x.foto ? <img src={`/api/admin/foto?id=${p.id}&v=${x.foto}`} alt={`Foto de ${p.codigo}`} loading="lazy" /> : <div className="sinfoto">Sin foto</div>}<div><h3>{p.codigo}</h3><p>{p.identidad ?? 'Sin identidad todavía'}</p><p>{p.pieza ? `${p.pieza} (${p.bando})` : 'Sin pieza todavía'}</p><p>{p.habitacion ? `Habitación ${p.habitacion}` : 'Sin habitación todavía'}</p><p>{p.minecraft ? `Minecraft: ${p.minecraft}` : 'Aún no entra a Minecraft'}</p><p>{p.genero === 'hombre' ? 'Hombre' : p.genero === 'mujer' ? 'Mujer' : 'Sin género todavía'}</p>{p.identidad && <img className="masc" src={`/api/admin/mascara?id=${p.id}&v=${encodeURIComponent(p.identidad)}`} alt={`Máscara de ${p.identidad}`} loading="lazy" />}
       <div className="fila"><button type="button" className="btn" onClick={() => ver(p.id)}>Ver perfil</button><label className="btn claro subir">{x.foto ? 'Cambiar foto' : 'Subir foto'}<input type="file" accept="image/*" onChange={async (e) => { const a = e.target.files?.[0]; e.target.value = ''; if (!a) return; setMalo(''); try { await enviar('perfil', { participante: p.id, foto: await prepararFoto(a) }, `Foto de ${p.codigo} guardada.`); } catch (er: any) { setMalo(er.message); } }} /></label>{x.foto && <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Quitar la foto de ${p.codigo}?`)) enviar('perfil', { participante: p.id, foto: null }, `Foto de ${p.codigo} quitada.`); }}>Quitar</button>}{p.minecraft && <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Desvincular ${p.codigo} de ${p.minecraft}? El juego volverá a pedirle su ID y PIN.`)) enviar('desvincular', { participante: p.id }, `${p.codigo} desvinculado de Minecraft.`); }}>Desvincular de Minecraft</button>}</div></div></div>
     {malo && <p className="mal">{malo}</p>}<label>Nombre real<input value={v('nombre')} onChange={s('nombre')} maxLength={80} autoComplete="off" /></label><label>Edad<input type="number" min={1} max={120} value={v('edad')} onChange={s('edad')} /></label><label>Deuda<input type="number" min={0} step={1} value={v('deuda')} onChange={s('deuda')} /></label><label>Dinero disponible (nadie lo puede cambiar)<output className="fijo">{Number(x.dinero).toLocaleString('es-GT')}</output></label><label>Fondo<select value={v('fondo')} onChange={s('fondo')}>{FONDOS.map((y, i) => <option key={i} value={i}>{y.largo}</option>)}</select></label><label>Historia<textarea value={v('historia')} onChange={s('historia')} maxLength={2000} /></label>
     <button className="btn" style={{ justifySelf: 'start' }} disabled={!Object.keys(f).length}>Guardar</button>
-    <div className="sanc"><b>Sanciones</b>{sanciones.map((y) => <p key={y.id}>{y.motivo} <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Quitar esta sanción de ${p.codigo}?`)) enviar('sancion', { participante: p.id, quitar: y.id }, `Sanción de ${p.codigo} quitada.`); }}>Quitar</button></p>)}
-      <label>Nueva sanción<input value={nueva} onChange={(e) => setNueva(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} maxLength={300} /></label><button type="button" className="btn claro" disabled={!nueva.trim()} onClick={async () => { if (await enviar('sancion', { participante: p.id, motivo: nueva }, `Sanción de ${p.codigo} agregada.`)) setNueva(''); }}>Agregar sanción</button></div></form>;
+    <div className="sanc"><b>Sanciones</b>{!sanciones.length && <p>No tiene. Se ponen en la pestaña Sanciones.</p>}{sanciones.map((y) => <p key={y.id}>{y.motivo}. {queHace(y)}. {cuanto(y)}. <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Quitar esta sanción de ${p.codigo}?`)) enviar('sancion', { participante: p.id, quitar: y.id }, `Sanción de ${p.codigo} quitada.`); }}>Quitar</button></p>)}</div></form>;
 }
 function Excepcion({ p, cerrar, enviar }: { p: any | null; cerrar?: () => void; enviar: Enviar }) {
   const [f, setF] = useState({ alcance: p ? 'habitacion' : 'evento', motivo: '', frase: '', clave: '' });

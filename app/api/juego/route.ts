@@ -3,6 +3,7 @@ import { Aviso, cuerpo, json, ruta } from '@/lib/http';
 import { huella } from '@/lib/cripto.mjs';
 import { comprobar, leerCodigo } from '@/lib/ingreso';
 import { numeroMascara } from '@/lib/perfil';
+import { cuanto, queHace } from '@/lib/sanciones';
 import { recibirObjetos } from '@/lib/catalogo';
 import { comprar, menuDe, tiendaDe } from '@/lib/tienda';
 export const dynamic = 'force-dynamic';
@@ -26,10 +27,12 @@ export const POST = ruta(async (req) => {
     const js = (Array.isArray(b.jugadores) ? b.jugadores : []).slice(0, 100).map(String);
     // Primero se paga con lo que ya se sabía de cada quien; después se anota que siguen conectados
     await sql`select tacoland.pagar()`; await sql`update tacoland.juego_vinculos set visto = now() where jugador = any(${js})`;
-    const [jugadores, saldos, pendientes] = await Promise.all([datosDe(sql, js),
+    const [jugadores, saldos, pendientes, sanciones, pagos] = await Promise.all([datosDe(sql, js),
       sql`select v.jugador, f.dinero::float8, f.deuda::float8 from tacoland.juego_vinculos v join tacoland.perfiles f using (participante_id) where v.jugador = any(${js})`,
-      sql`select v.jugador, c.id::int, c.nombre, c.item, (c.cantidad * c.unidades)::int as cantidad from tacoland.compras c join tacoland.juego_vinculos v using (participante_id) where c.estado = 'pendiente' and v.jugador = any(${js}) order by c.id limit 300`]);
-    return json({ jugadores, saldos: Object.fromEntries(saldos.map((s) => [s.jugador, [s.dinero, s.deuda]])), pendientes });
+      sql`select v.jugador, c.id::int, c.nombre, c.item, (c.cantidad * c.unidades)::int as cantidad from tacoland.compras c join tacoland.juego_vinculos v using (participante_id) where c.estado = 'pendiente' and v.jugador = any(${js}) order by c.id limit 300`,
+      sql`select v.jugador, s.id::int, s.motivo, s.efecto, s.porcentaje, ceil(extract(epoch from s.hasta - now()))::float8 as faltan from tacoland.sanciones s join tacoland.juego_vinculos v using (participante_id) where v.jugador = any(${js}) and (s.hasta is null or s.hasta > now()) order by s.id`,
+      sql`select distinct on (v.jugador) v.jugador, p.id::int, p.monto::float8, p.bruto::float8, p.descuento from tacoland.pagos p join tacoland.juego_vinculos v using (participante_id) where v.jugador = any(${js}) and p.en > now() - interval '30 minutes' order by v.jugador, p.id desc`]);
+    return json({ jugadores, saldos: Object.fromEntries(saldos.map((s) => [s.jugador, [s.dinero, s.deuda]])), pendientes, sanciones: js.map((j) => ({ jugador: j, lista: sanciones.filter((s) => s.jugador === j).map((s) => ({ id: s.id, motivo: s.motivo, efecto: s.efecto, porcentaje: s.porcentaje, faltan: s.faltan, hace: queHace(s as any), termina: cuanto({ activa: true, faltan: s.faltan }) })) })), pagos });
   }
   if (b.accion === 'tienda') { const [t, m] = [await tiendaDe(await quien()), await menuDe(b)]; return json({ abierta: t.abierta, dinero: t.dinero, deuda: t.deuda, pagos: t.pagos, ...m }); }
   if (b.accion === 'objetos') return json({ nuevos: await recibirObjetos(b.objetos) });

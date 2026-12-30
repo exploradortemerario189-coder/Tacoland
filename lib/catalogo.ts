@@ -5,16 +5,16 @@ import DATOS from './catalogo.json';
 
 /** Objeto de Minecraft, grupo, variante, color, categoría y precio sugerido. */
 const LISTA = DATOS as [string, string, string, string, string, number][];
-const VERSION = 1;
+const VERSION = 2, completo = (i: string) => (i.includes(':') ? i : 'minecraft:' + i);
 const nombre = (g: string, v: string) => (v ? `${g} (${v.toLowerCase()})` : g);
-export const existe = async (id: string) => !prohibido(id) && (LISTA.some((x) => 'minecraft:' + x[0] === id) || !!(await bd()`select 1 from tacoland.productos where item = ${id} limit 1`).length);
+export const existe = async (id: string) => !prohibido(id) && (LISTA.some((x) => completo(x[0]) === id) || !!(await bd()`select 1 from tacoland.productos where item = ${id} limit 1`).length);
 
 /** Pone en la tienda todo el catálogo la primera vez. Los precios que ya cambió la administración no se tocan. */
 export async function asegurarCatalogo() {
   const [e] = await bd()`select catalogo from tacoland.economia where id = 1`; if (e.catalogo >= VERSION) return;
   await bd().begin(async (tx) => {
     const [x] = await tx`select catalogo from tacoland.economia where id = 1 for update`; if (x.catalogo >= VERSION) return;
-    await agregar(tx, LISTA.map(([i, grupo, variante, tono, categoria, precio]) => ({ item: 'minecraft:' + i, nombre: nombre(grupo, variante), grupo, variante, tono, categoria, precio })), 'catalogo');
+    await agregar(tx, LISTA.map(([i, grupo, variante, tono, categoria, precio]) => ({ item: completo(i), nombre: nombre(grupo, variante), grupo, variante, tono, categoria, precio })), 'catalogo');
     await tx`update tacoland.economia set catalogo = ${VERSION} where id = 1`;
   });
 }

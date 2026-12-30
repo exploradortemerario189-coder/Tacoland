@@ -1,4 +1,5 @@
 'use client';
+import { cuanto, queHace, type Sancion } from '@/lib/sanciones';
 import { memo, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Estado } from '@/lib/estado';
 import { Simbolo } from './Arte';
@@ -8,7 +9,7 @@ import Escena, { Joya, Tropa } from './Escena';
 import Tapa, { tieneTapa } from './Tapa';
 import { Aviso, pedir, useAccion } from './Espectaculo';
 
-type Datos = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number; sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: boolean };
+type Datos = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number; sanciones: Sancion[]; mascara: boolean };
 const LIMITE = 2000;
 
 /** Recorta al centro y reduce la foto en el teléfono; así pesa poco y no lleva la ubicación donde se tomó. */
@@ -92,7 +93,7 @@ export default function Perfil({ e, volver, ver }: { e: Estado; volver: () => vo
       {ver ? <section className="pf-c historia"><h3>Historia</h3><p className="relato">{p?.historia || 'Todavía no escribe su historia.'}</p></section> : <form className="pf-c historia" onSubmit={(ev) => { ev.preventDefault(); guardar({ historia: texto }, 'Historia guardada.'); }}>
         <label htmlFor="historia">Mi historia</label><textarea id="historia" value={texto} disabled={!p} maxLength={LIMITE} rows={8} onChange={(ev) => { setTexto(ev.target.value); setListo(''); }} placeholder="Escribe aquí tu historia" aria-describedby="cuenta" />
         <div className="fila"><button className="pf-b" disabled={!cambio || ocupado}>{ocupado ? 'Guardando…' : 'Guardar historia'}</button><small id="cuenta">{texto.length} de {LIMITE} letras</small></div></form>}
-      <section className="pf-c sanciones"><h3>Sanciones</h3>{!p ? <p>…</p> : p.sanciones.length ? <ul>{p.sanciones.map((s) => <li key={s.id}>{s.motivo}<small>{new Date(s.creada_en).toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}</small></li>)}</ul> : <p>{ver ? 'No tiene sanciones.' : 'No tienes sanciones.'}</p>}</section>
+      <section className="pf-c sanciones"><h3>Sanciones</h3>{!p ? <p>…</p> : p.sanciones.length ? <ul>{p.sanciones.map((s) => <li key={s.id} style={s.activa ? undefined : { opacity: .65 }}><b>{s.motivo}</b><small>{s.efecto === 'aviso' ? '' : `${queHace(s)}. `}{cuanto(s)}.</small><small>Puesta el {new Date(s.creada_en).toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}</small></li>)}</ul> : <p>{ver ? 'No tiene sanciones.' : 'No tienes sanciones.'}</p>}</section>
     </div>
     <p className="pf-nota">{ver ? <>Lo ves tal como lo decoró cada participante. Aquí no se cambia nada; para editar, vuelve al panel.{e.habitacion && <> Habitación <b>{e.habitacion.numero}</b>.</>}</> : <>Solo tú y la administración pueden ver este perfil. Puedes cambiar tu foto, tu nombre, tu edad, tu historia y la decoración; si otro dato no es correcto, avisa a la administración.</>}</p>
   </main>

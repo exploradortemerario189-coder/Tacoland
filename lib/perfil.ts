@@ -1,12 +1,13 @@
 import 'server-only';
 import { bd } from './bd';
 import { Aviso } from './http';
+import type { Sancion } from './sanciones';
 import { FONDOS } from './fondos';
 import { COLORES, MARCOS } from './marcos';
 import { mascara, NOMBRES } from './mascaras.mjs';
 
 export type Perfil = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number;
-  sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: boolean };
+  sanciones: Sancion[]; mascara: boolean };
 
 // Si la administración cambia un nombre, la máscara se sigue encontrando por su número de identidad
 const cualMascara = (nombre: string | null, id: number | null): string | null => (nombre && NOMBRES.includes(nombre) ? nombre : id ? NOMBRES[id - 1] ?? null : null);
@@ -31,7 +32,7 @@ export async function perfilDe(id: number): Promise<Perfil> {
            coalesce(f.fondo, 0)::int as fondo, coalesce(f.marco, 0)::int as marco, coalesce(f.color, 0)::int as color, ai.genero, ai.identidad_id, i.nombre as identidad
          from tacoland.participantes q left join tacoland.perfiles f on f.participante_id = q.id
          left join tacoland.asignacion_identidad ai on ai.participante_id = q.id left join tacoland.identidades i on i.id = ai.identidad_id where q.id = ${id}`,
-    bd()`select id::int, motivo, creada_en from tacoland.sanciones where participante_id = ${id} order by id desc`]);
+    bd()`select id::int, motivo, efecto, porcentaje, creada_en, hasta, (hasta is null or hasta > now()) as activa, ceil(extract(epoch from hasta - now()))::float8 as faltan from tacoland.sanciones where participante_id = ${id} order by (hasta is null or hasta > now()) desc, id desc`]);
   const { identidad_id, identidad, ...resto } = p;
   return { ...resto, sanciones, mascara: !!cualMascara(identidad, identidad_id) } as unknown as Perfil;
 }

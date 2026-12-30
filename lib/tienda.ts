@@ -7,17 +7,17 @@ import { asegurarCatalogo } from './catalogo';
 export type Producto = { id: number; nombre: string; descripcion: string; item: string; cantidad: number; precio: number; existencias: number | null; grupo: string; variante: string; tono: string; categoria: string };
 export type Compra = { id: number; nombre: string; item: string; cantidad: number; unidades: number; total: number; estado: 'pendiente' | 'entregada' | 'devuelta'; origen: string; en: string; tono: string | null; categoria: string | null };
 /** sello cambia cuando cambia algo del catálogo: así la lista completa solo se vuelve a pedir si hace falta. */
-export type Tienda = { abierta: boolean; dinero: number; deuda: number; sello: string; compras: Compra[]; pagos: { activos: boolean; piso: number | null; monto: number | null; minutos: number | null; faltan: number | null; ultimos: { monto: number; en: string }[] } };
+export type Tienda = { abierta: boolean; dinero: number; deuda: number; sello: string; compras: Compra[]; pagos: { activos: boolean; piso: number | null; monto: number | null; descuento: number; sinTienda: boolean; minutos: number | null; faltan: number | null; ultimos: { monto: number; en: string }[] } };
 
 export async function tiendaDe(id: number): Promise<Tienda> {
   const sql = bd(); await sql`select tacoland.pagar()`; await asegurarCatalogo();
   const [[e], [p], [s], compras, ultimos] = await Promise.all([
     sql`select tienda_abierta, pagos_activos, minutos, ceil(minutos * 60 * (repartidos + 1) - transcurrido - extract(epoch from clock_timestamp() - revisado_en))::float8 as faltan from tacoland.economia where id = 1`,
-    sql`select f.dinero::float8, f.deuda::float8, z.piso, tacoland.monto_piso(z.piso)::float8 as monto from tacoland.perfiles f left join tacoland.asignacion_habitacion h using (participante_id) left join tacoland.habitaciones z on z.numero = h.numero where f.participante_id = ${id}`,
+    sql`select f.dinero::float8, f.deuda::float8, z.piso, tacoland.monto_piso(z.piso)::float8 as monto, tacoland.descuento_de(f.participante_id, now()) as descuento, exists (select 1 from tacoland.sanciones s where s.participante_id = f.participante_id and s.efecto = 'tienda' and (s.hasta is null or s.hasta > now())) as sin_tienda from tacoland.perfiles f left join tacoland.asignacion_habitacion h using (participante_id) left join tacoland.habitaciones z on z.numero = h.numero where f.participante_id = ${id}`,
     sql`select count(*) || '-' || coalesce(extract(epoch from max(tocado)), 0) as sello from tacoland.productos`,
     sql`select c.id::int, c.nombre, c.item, c.cantidad, c.unidades, c.total::float8, c.estado, c.origen, c.en, x.tono, x.categoria from tacoland.compras c left join tacoland.productos x on x.id = c.producto_id where c.participante_id = ${id} order by c.id desc limit 30`,
     sql`select monto::float8, en from tacoland.pagos where participante_id = ${id} order by id desc limit 5`]);
-  return { abierta: e.tienda_abierta, dinero: p?.dinero ?? 0, deuda: p?.deuda ?? 0, sello: s.sello, compras, pagos: { activos: e.pagos_activos, piso: p?.piso ?? null, monto: p?.monto ?? null, minutos: e.minutos, faltan: e.pagos_activos ? Math.max(0, e.faltan) : null, ultimos } } as unknown as Tienda;
+  return { abierta: e.tienda_abierta, dinero: p?.dinero ?? 0, deuda: p?.deuda ?? 0, sello: s.sello, compras, pagos: { activos: e.pagos_activos, piso: p?.piso ?? null, monto: p?.monto == null ? null : p.monto - Math.floor((p.monto * p.descuento) / 100), descuento: p?.descuento ?? 0, sinTienda: !!p?.sin_tienda, minutos: e.minutos, faltan: e.pagos_activos ? Math.max(0, e.faltan) : null, ultimos } } as unknown as Tienda;
 }
 export async function productosDe(): Promise<Producto[]> {
   const sql = bd(); await asegurarCatalogo();

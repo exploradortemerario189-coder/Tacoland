@@ -1,6 +1,7 @@
 import { FONDOS } from '@/lib/fondos';
 import { cookies } from 'next/headers';
 import { asegurarCatalogo, existe } from '@/lib/catalogo';
+import { duracion, queHace } from '@/lib/sanciones';
 import { leerHabitaciones } from '@/lib/tienda';
 import { bd } from '@/lib/bd';
 import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCookie, revisarIp, ruta } from '@/lib/http';
@@ -57,7 +58,7 @@ export const GET = ruta(async (req, ctx) => {
       sql`select h.id::int, h.en, h.actor, h.accion, h.detalle, p.codigo from tacoland.historial h left join tacoland.participantes p on p.id = h.participante_id order by h.id desc limit 300`,
       sql`select count(*)::int as mazo from tacoland.mazo`,
       sql`select participante_id, nombre, edad, historia, (extract(epoch from foto_en) * 1000)::float8 as foto, deuda::float8, dinero::float8, fondo::int from tacoland.perfiles`,
-      sql`select id::int, participante_id, motivo, creada_en from tacoland.sanciones order by id desc`,
+      sql`select participante_id, id::int, motivo, efecto, porcentaje, creada_en, hasta, (hasta is null or hasta > now()) as activa, ceil(extract(epoch from hasta - now()))::float8 as faltan from tacoland.sanciones order by id desc`,
       sql`select tienda_abierta, pagos_activos, monto1::float8, monto2::float8, minutos, empezado_en, repartidos, ceil(minutos * 60 * (repartidos + 1) - transcurrido - case when pagos_activos then extract(epoch from clock_timestamp() - revisado_en) else 0 end)::float8 as faltan, (select count(*) || '-' || coalesce(extract(epoch from max(tocado)), 0) from tacoland.productos) as sello from tacoland.economia where id = 1`,
       sql`select c.id::int, c.nombre, c.cantidad, c.unidades, c.total::float8, c.estado, c.origen, c.en, p.codigo, i.nombre as identidad from tacoland.compras c join tacoland.participantes p on p.id = c.participante_id left join tacoland.asignacion_identidad a on a.participante_id = p.id left join tacoland.identidades i on i.id = a.identidad_id order by c.id desc limit 100`,
       sql`select piso, array_agg(numero order by numero) as habitaciones, tacoland.monto_piso(piso)::float8 as monto from tacoland.habitaciones where piso is not null group by piso order by piso`,
@@ -234,15 +235,25 @@ export const POST = ruta(async (req, ctx) => {
       return json({ ok: true });
     }
     case 'sancion': {
-      const id = Number(b.participante) || 0;
-      if (b.quitar) { const r = await sql`delete from tacoland.sanciones where id = ${Number(b.quitar) || 0} and participante_id = ${id} returning id`; if (!r.length) throw new Aviso('INVALIDO', 400, 'Esa sanción ya no existe.'); }
-      else {
-        const motivo = typeof b.motivo === 'string' ? b.motivo.trim() : '';
-        if (!motivo || motivo.length > 300) throw new Aviso('INVALIDO', 400, 'Escribe la sanción, con 300 letras como máximo.');
-        if (!(await sql`select 1 from tacoland.participantes where id = ${id}`).length) throw new Aviso('INVALIDO', 400, 'Ese participante no existe.');
-        await sql`insert into tacoland.sanciones (participante_id, motivo) values (${id}, ${motivo})`;
+      // Lo que ya se ganó se paga con las sanciones que había; el cambio cuenta desde este momento
+      await sql`select tacoland.pagar()`;
+      if (b.quitar) {
+        const id = Number(b.participante) || 0, r = await sql`delete from tacoland.sanciones where id = ${Number(b.quitar) || 0} and participante_id = ${id} returning motivo`;
+        if (!r.length) throw new Aviso('INVALIDO', 400, 'Esa sanción ya no existe.');
+        await anotar(yo.usuario, 'sanción quitada', {}, id); return json({ ok: true });
       }
-      await anotar(yo.usuario, b.quitar ? 'sanción quitada' : 'sanción agregada', {}, id);
+      const ids = [...new Set((Array.isArray(b.participantes) ? b.participantes : [b.participante]).map(Number))].slice(0, 32), motivo = typeof b.motivo === 'string' ? b.motivo.trim() : '';
+      const efecto = b.efecto === undefined ? 'aviso' : String(b.efecto), porcentaje = efecto === 'descuento' ? Number(b.porcentaje) : null, minutos = b.minutos === undefined || b.minutos === null ? null : Number(b.minutos);
+      if (!motivo || motivo.length > 300) throw new Aviso('INVALIDO', 400, 'Explica la sanción, con 300 letras como máximo.');
+      if (!['descuento', 'tienda', 'aviso'].includes(efecto)) throw new Aviso('INVALIDO', 400, 'Elige qué hace la sanción.');
+      if (porcentaje !== null && !(Number.isInteger(porcentaje) && porcentaje >= 1 && porcentaje <= 100)) throw new Aviso('INVALIDO', 400, 'El descuento va de 1 a 100 %.');
+      if (minutos !== null && !(Number.isInteger(minutos) && minutos >= 1 && minutos <= 525600)) throw new Aviso('INVALIDO', 400, 'Escribe cuánto dura, con un número mayor que cero.');
+      if (!ids.length) throw new Aviso('INVALIDO', 400, 'Elige al menos a una persona.');
+      await sql.begin(async (tx) => {
+        if ((await tx`select 1 from tacoland.participantes where id = any(${ids})`).length !== ids.length) throw new Aviso('INVALIDO', 400, 'Ese participante no existe.');
+        for (const id of ids) await tx`insert into tacoland.sanciones (participante_id, motivo, efecto, porcentaje, hasta) values (${id}, ${motivo}, ${efecto}, ${porcentaje}, now() + ${minutos}::int * interval '1 minute')`;
+      });
+      for (const id of ids) await anotar(yo.usuario, 'sanción agregada', { efecto: queHace({ efecto, porcentaje }), duracion: minutos ? duracion(minutos * 60) : 'hasta que se quite' }, id);
       return json({ ok: true });
     }
     case 'desvincular': {

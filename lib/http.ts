@@ -29,6 +29,7 @@ const TEXTOS: Record<string, string> = {
   PRODUCTO_NO_DISPONIBLE: 'Ese producto ya no está a la venta.',
   PRECIO_CAMBIO: 'El precio acaba de cambiar. Revísalo antes de comprar.',
   SIN_EXISTENCIAS: 'No quedan suficientes de ese producto.',
+  SANCION_TIENDA: 'Tienes una sanción: por ahora no puedes comprar en la tienda.',
   SIN_DINERO: 'No te alcanza el dinero.',
   // administración
   CATALOGO_BLOQUEADO: 'El catálogo quedó cerrado al asignarse la primera identidad.',
