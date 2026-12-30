@@ -37,7 +37,7 @@ export async function perfilDe(id: number): Promise<Perfil> {
            coalesce(f.fondo, 0)::int as fondo, coalesce(f.marco, 0)::int as marco, coalesce(f.color, 0)::int as color, ai.genero, ai.identidad_id, i.nombre as identidad
          from tacoland.participantes q left join tacoland.perfiles f on f.participante_id = q.id
          left join tacoland.asignacion_identidad ai on ai.participante_id = q.id left join tacoland.identidades i on i.id = ai.identidad_id where q.id = ${id}`,
-    bd()`select id::int, motivo, efecto, porcentaje, monto::float8, creada_en, hasta, (hasta is null or hasta > now()) as activa, ceil(extract(epoch from hasta - now()))::float8 as faltan from tacoland.sanciones where participante_id = ${id} order by (hasta is null or hasta > now()) desc, id desc`,
+    bd()`select id::int, motivo, efecto, porcentaje, monto::float8, creada_en, hasta, (hasta is null or hasta > tacoland.reloj()) as activa, ceil(extract(epoch from hasta - tacoland.reloj()))::float8 as faltan from tacoland.sanciones where participante_id = ${id} order by (hasta is null or hasta > tacoland.reloj()) desc, id desc`,
     bd()`select tipo, numero from tacoland.adornos where participante_id = ${id}`, bd()`select id, item, precio::float8 from tacoland.productos where activo and item like 'deco:%'`, bd()`select tienda_abierta from tacoland.economia where id = 1`]);
   const { identidad_id, identidad, ...resto } = p;
   const de = (t: 'marco' | 'fondo') => [...Array(GRATIS[t]).keys(), ...mios.filter((x) => x.tipo === t).map((x) => x.numero)];
