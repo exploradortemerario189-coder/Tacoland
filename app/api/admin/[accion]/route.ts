@@ -271,6 +271,7 @@ export const POST = ruta(async (req, ctx) => {
       const [p] = await sql`select id from tacoland.participantes where prueba`;
       if (!p) throw new Aviso('INVALIDO', 404, 'No hay cuenta de pruebas.');
       if (b.reiniciar) { await sql`select tacoland.excepcion(${p.id}, 'todo', ${yo.usuario}, 'cuenta de pruebas')`; return json({ ok: true }); }
+      if (b.recargar) { await sql`select tacoland.recargar_prueba()`; await anotar(yo.usuario, 'cuenta de pruebas recargada', {}, p.id); return json({ ok: true }); }
       const pin = String(b.pin ?? '').trim();
       if (!/^\d{4}$/.test(pin)) throw new Aviso('INVALIDO', 400, 'El PIN lleva 4 números.');
       const c = await cifrar(pin);

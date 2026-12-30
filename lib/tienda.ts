@@ -12,22 +12,22 @@ export type Tienda = { abierta: boolean; dinero: number; deuda: number; sello: s
 export async function tiendaDe(id: number): Promise<Tienda> {
   const sql = bd(); await sql`select tacoland.pagar()`; await asegurarCatalogo();
   const [[e], [p], [s], compras, ultimos] = await Promise.all([
-    sql`select tienda_abierta, pagos_activos, minutos, ceil(minutos * 60 * (repartidos + 1) - transcurrido - extract(epoch from clock_timestamp() - revisado_en))::float8 as faltan from tacoland.economia where id = 1`,
+    sql`select tienda_abierta or tacoland.es_prueba(${id}) as tienda_abierta, pagos_activos, minutos, ceil(minutos * 60 * (repartidos + 1) - transcurrido - extract(epoch from clock_timestamp() - revisado_en))::float8 as faltan from tacoland.economia where id = 1`,
     sql`select f.dinero::float8, f.deuda::float8, h.numero as habitacion, tacoland.monto_piso(h.numero)::float8 as monto, tacoland.descuento_actual(f.participante_id) as descuento, exists (select 1 from tacoland.sanciones s where s.participante_id = f.participante_id and s.efecto = 'tienda' and (s.hasta is null or s.hasta > tacoland.reloj())) as sin_tienda from tacoland.perfiles f left join tacoland.asignacion_habitacion h using (participante_id) where f.participante_id = ${id}`,
     sql`select count(*) || '-' || coalesce(extract(epoch from max(tocado)), 0) as sello from tacoland.productos`,
     sql`select c.id::int, c.nombre, c.item, c.cantidad, c.unidades, c.total::float8, c.estado, c.origen, c.en, x.tono, x.categoria from tacoland.compras c left join tacoland.productos x on x.id = c.producto_id where c.participante_id = ${id} order by c.id desc limit 30`,
     sql`select monto::float8, en from tacoland.pagos where participante_id = ${id} order by id desc limit 5`]);
   return { abierta: e.tienda_abierta, dinero: p?.dinero ?? 0, deuda: p?.deuda ?? 0, sello: s.sello, compras, pagos: { activos: e.pagos_activos, habitacion: p?.habitacion ?? null, monto: p?.monto == null ? null : p.monto - Math.floor((p.monto * p.descuento) / 100), descuento: p?.descuento ?? 0, sinTienda: !!p?.sin_tienda, minutos: e.minutos, faltan: e.pagos_activos ? Math.max(0, e.faltan) : null, ultimos } } as unknown as Tienda;
 }
-export async function productosDe(): Promise<Producto[]> {
+export async function productosDe(id: number): Promise<Producto[]> {
   const sql = bd(); await asegurarCatalogo();
-  if (!(await sql`select tienda_abierta from tacoland.economia where id = 1`)[0].tienda_abierta) return [];
+  if (!(await sql`select tienda_abierta or tacoland.es_prueba(${id}) as tienda_abierta from tacoland.economia where id = 1`)[0].tienda_abierta) return [];
   return await sql`select id, nombre, descripcion, item, cantidad, precio::float8, existencias, coalesce(nullif(grupo, ''), nombre) as grupo, variante, tono, categoria from tacoland.productos where activo and item not like 'deco:%' order by grupo, precio, variante` as unknown as Producto[];
 }
 /** Para el menú del juego, que solo puede mostrar botones: por categorías, luego grupos y luego variantes. */
 const POR_PAGINA = 30, sencillo = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-export async function menuDe(b: any) {
-  const l = await productosDe(), g = new Map<string, Producto[]>();
+export async function menuDe(id: number, b: any) {
+  const l = await productosDe(id), g = new Map<string, Producto[]>();
   const buscar = typeof b.buscar === 'string' ? sencillo(b.buscar.trim()).slice(0, 40) : '', cat = typeof b.categoria === 'string' ? b.categoria : '';
   if (typeof b.grupo === 'string') return { productos: l.filter((p) => p.grupo === b.grupo && (!cat || p.categoria === cat)).slice(0, 100).map((p) => ({ id: p.id, nombre: p.nombre, variante: p.variante, descripcion: p.descripcion, cantidad: p.cantidad, precio: p.precio, existencias: p.existencias })) };
   if (!buscar && !cat) return { categorias: CATEGORIAS.map(([id, nombre]) => ({ id, nombre, n: l.filter((p) => p.categoria === id).length })).filter((c) => c.n) };

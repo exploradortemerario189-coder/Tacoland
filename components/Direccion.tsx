@@ -72,9 +72,10 @@ function Pruebas({ d, enviar }: { d: any; enviar: Enviar }) {
   const p = d.participantes.find((x: any) => x.prueba), [pin, setPin] = useState('');
   if (!p) return null;
   return <form className="panel" onSubmit={async (e) => { e.preventDefault(); if (await enviar('prueba', { pin }, `PIN guardado. Ya puedes entrar a la página con ${p.codigo}.`)) setPin(''); }}>
-    <h2>Cuenta de pruebas: {p.codigo}</h2><p>Hace todo el recorrido como cualquiera, pero no cuenta entre los 32 ni le quita a nadie su carta, su identidad o su habitación. {p.con_pin ? 'Ya tiene PIN; si lo olvidaste, pon otro.' : 'Ponle un PIN para poder usarla.'}</p>
+    <h2>Cuenta de pruebas: {p.codigo}</h2><p>Hace todo el recorrido como cualquiera, pero no cuenta entre los 32 ni le quita a nadie su carta, su identidad o su habitación. {p.con_pin ? 'Ya tiene PIN; si lo olvidaste, pon otro.' : 'Ponle un PIN para poder usarla.'} Ve la tienda abierta aunque esté cerrada para los demás, y lo que compra es de mentira: no llega a Minecraft.</p>
     <div className="fila" style={{ alignItems: 'end' }}><label style={{ width: 170 }}>{p.con_pin ? 'PIN nuevo' : 'PIN'} (4 números)<input value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" autoComplete="off" required /></label><button className="btn" disabled={pin.length !== 4}>Guardar PIN</button>
-      <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Empezar de nuevo con ${p.codigo}? Vuelve a la invitación; nadie más cambia.`)) enviar('prueba', { reiniciar: true }, `${p.codigo} empieza de nuevo.`); }}>Empezar de nuevo</button></div></form>;
+      <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Empezar de nuevo con ${p.codigo}? Vuelve a la invitación; nadie más cambia.`)) enviar('prueba', { reiniciar: true }, `${p.codigo} empieza de nuevo.`); }}>Empezar de nuevo</button>
+      <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Dejar a ${p.codigo} con 10,000,000 y sin compras?`)) enviar('prueba', { recargar: true }, `${p.codigo} tiene 10,000,000 y ninguna compra.`); }}>Recargar dinero</button></div></form>;
 }
 const plano = (t: unknown) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f-]/g, '').toLowerCase();
 function Perfiles({ d, enviar, ver }: { d: any; enviar: Enviar; ver: Ver }) {
