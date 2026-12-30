@@ -56,6 +56,7 @@ button{cursor:pointer;touch-action:manipulation}
 .colgante svg{display:block;margin-top:var(--h);width:100%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.5))}
 @keyframes mecer{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
 .titila{animation:titila 3.4s ease-in-out infinite alternate;animation-delay:var(--d,0s)}
+.retrato .aletea{animation:aletea 2.6s ease-in-out infinite}.retrato g:nth-of-type(odd)>.aletea{animation-delay:-1.1s;animation-duration:3.1s}.retrato .gira{animation:girar 26s linear infinite}.retrato .contra{animation:girar 17s linear infinite reverse}@keyframes aletea{0%,46%,100%{transform:scaleX(1)}12%,34%{transform:scaleX(.5)}23%{transform:scaleX(.96)}}@keyframes girar{to{transform:rotate(360deg)}}
 @keyframes titila{from{opacity:.35}to{opacity:1}}
 .calas{position:absolute;bottom:-6px;width:clamp(96px,24vw,220px);z-index:-1;filter:drop-shadow(0 10px 12px rgba(0,0,0,.5))}
 .ojos svg{position:absolute;z-index:-1;width:clamp(84px,19vw,180px)}
@@ -218,7 +219,7 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 .pf-hero .retrato{position:relative;margin:0;width:min(90vw,410px);aspect-ratio:1;filter:drop-shadow(0 16px 26px rgba(0,0,0,.5))}
 .retrato div{position:absolute;inset:16.8%;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-weight:700;background:radial-gradient(circle,var(--ac2),var(--ac))}
 .retrato img{width:100%;height:100%;object-fit:cover}.aro{display:block;width:100%;height:100%;overflow:visible}.retrato .aro{position:absolute;inset:0}
-.aro .brilla,.aro .aguja,.aro .flota,.aro .salta{transform-box:fill-box;transform-origin:center}
+.aro .brilla,.aro .aguja,.aro .flota,.aro .salta,.aro .aletea,.aro .gira,.aro .contra{transform-box:fill-box;transform-origin:center}
 .retrato .brilla{animation:titila 2.8s ease-in-out infinite alternate}.retrato g:nth-of-type(odd)>.brilla{animation-delay:-1.4s}.retrato .aguja{animation:brujula 7s ease-in-out infinite}.retrato .flota{animation:flotar 5s ease-in-out infinite alternate}.retrato .lento{animation-duration:7s;animation-delay:-3s}.retrato .salta{animation:saltito 4.5s ease-in-out infinite}
 @keyframes titila{from{transform:scale(.7)}to{transform:scale(1.12) rotate(8deg)}}@keyframes brujula{0%,100%{transform:rotate(-14deg)}22%{transform:rotate(38deg)}34%{transform:rotate(24deg)}60%{transform:rotate(-52deg)}72%{transform:rotate(-38deg)}}@keyframes flotar{from{transform:translateX(-7px)}to{transform:translateX(7px)}}@keyframes saltito{0%,78%,100%{transform:none}84%{transform:translateY(-7px) rotate(-5deg)}90%{transform:translateY(0) rotate(4deg)}95%{transform:translateY(-3px)}}
 .decorar{display:grid;gap:18px}.decorar fieldset{border:0;margin:0;padding:0;min-width:0}.decorar legend{padding:0;margin-bottom:8px;font-weight:700;font-size:17px}
@@ -283,8 +284,8 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 .pf.f8 .pf-hero{padding-top:186px}.pf.f3 .pf-hero{padding-top:104px}
 .tropa{display:flex;align-items:flex-end;justify-content:center;width:100%;max-width:640px;margin:18px auto -18px;pointer-events:auto}.tropa span{display:block;flex:0 1 auto;min-width:0;cursor:pointer;touch-action:manipulation;transform-origin:50% 100%}.tropa img{filter:drop-shadow(0 6px 6px rgba(60,30,10,.4));display:block;width:100%;height:auto;transform-origin:50% 100%;-webkit-user-drag:none;user-select:none}
 .tropa .gorro{width:25%;max-width:150px}.tropa .raton1{width:30%;max-width:176px}.tropa .raton2{width:27%;max-width:156px}.tropa .payaso{width:18%;max-width:108px}
-.tropa .raton1 img{animation:marcha 1.1s ease-in-out infinite alternate}.tropa .raton2 img{animation:pedalea 2.6s ease-in-out infinite alternate}.tropa .payaso img{animation:resorte 1.7s ease-in-out infinite alternate}.tropa .gorro img{animation:mece 3.4s ease-in-out infinite alternate}
-@keyframes marcha{from{transform:rotate(-3deg)}to{transform:translateY(-7px) rotate(3deg)}}@keyframes pedalea{from{transform:translateX(-12px) rotate(-6deg)}to{transform:translateX(12px) rotate(6deg)}}@keyframes resorte{from{transform:scaleY(.93)}to{transform:scaleY(1.06) rotate(3deg)}}
+.tropa .raton1 img{animation:marcha 1.7s ease-in-out infinite}.tropa .raton2 img{animation:pedalea 4.8s ease-in-out infinite,ladea 4.8s ease-in-out -1.2s infinite}.tropa .payaso img{animation:resorte 1.7s ease-in-out infinite alternate}.tropa .gorro img{animation:mece 3.4s ease-in-out infinite alternate}
+@keyframes marcha{0%,100%{transform:rotate(-2.4deg) scaleY(.985)}25%{transform:translateY(-5px) rotate(0) scaleY(1.01)}50%{transform:rotate(2.4deg) scaleY(.985)}75%{transform:translateY(-5px) rotate(0) scaleY(1.01)}}@keyframes pedalea{0%,100%{translate:-11px 0}50%{translate:11px 0}}@keyframes ladea{0%,100%{rotate:-4deg}50%{rotate:4deg}}@keyframes resorte{from{transform:scaleY(.93)}to{transform:scaleY(1.06) rotate(3deg)}}
 .pf-hero .fila{position:relative;z-index:1}
 .tropa.t9{justify-content:flex-end;max-width:none;margin:-34px 0 -96px}.tropa .abanico{width:56%;max-width:270px;transform-origin:88% 96%;margin-right:calc(-1*max(16px,env(safe-area-inset-right)))}.tropa .abanico img{transform-origin:88% 96%;animation:abanica 2.4s ease-in-out infinite alternate}
 @keyframes abanica{from{transform:rotate(-4deg)}to{transform:rotate(6deg)}}
