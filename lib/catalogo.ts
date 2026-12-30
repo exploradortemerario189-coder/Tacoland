@@ -1,0 +1,32 @@
+import 'server-only';
+import { bd } from './bd';
+import { mueble, prohibido } from './articulos';
+import DATOS from './catalogo.json';
+
+/** Objeto de Minecraft, grupo, variante, color, categoría y precio sugerido. */
+const LISTA = DATOS as [string, string, string, string, string, number][];
+const VERSION = 1;
+const nombre = (g: string, v: string) => (v ? `${g} (${v.toLowerCase()})` : g);
+export const existe = async (id: string) => !prohibido(id) && (LISTA.some((x) => 'minecraft:' + x[0] === id) || !!(await bd()`select 1 from tacoland.productos where item = ${id} limit 1`).length);
+
+/** Pone en la tienda todo el catálogo la primera vez. Los precios que ya cambió la administración no se tocan. */
+export async function asegurarCatalogo() {
+  const [e] = await bd()`select catalogo from tacoland.economia where id = 1`; if (e.catalogo >= VERSION) return;
+  await bd().begin(async (tx) => {
+    const [x] = await tx`select catalogo from tacoland.economia where id = 1 for update`; if (x.catalogo >= VERSION) return;
+    await agregar(tx, LISTA.map(([i, grupo, variante, tono, categoria, precio]) => ({ item: 'minecraft:' + i, nombre: nombre(grupo, variante), grupo, variante, tono, categoria, precio })), 'catalogo');
+    await tx`update tacoland.economia set catalogo = ${VERSION} where id = 1`;
+  });
+}
+const agregar = (tx: any, l: object[], origen: string) => tx`insert into tacoland.productos (item, nombre, grupo, variante, tono, categoria, precio, origen)
+  select item, nombre, grupo, variante, tono, categoria, precio, ${origen} from jsonb_to_recordset(${tx.json(l)}::jsonb) as x(item text, nombre text, grupo text, variante text, tono text, categoria text, precio bigint)
+  on conflict (item) where origen <> 'manual' do nothing`;
+
+/** Objetos de otros complementos del servidor (los muebles). El juego manda [nombre técnico, si es comida]. */
+export async function recibirObjetos(l: unknown): Promise<number> {
+  const v = (Array.isArray(l) ? l : []).slice(0, 400).filter((x) => Array.isArray(x) && typeof x[0] === 'string' && x[0].length <= 150 && /^[A-Za-z0-9_.-]+:[A-Za-z0-9_./-]+$/.test(x[0]) && !/^(minecraft|taco):/.test(x[0]) && !x[1] && !prohibido(x[0]) && !/(debug|dummy|icon|invisible|spawn)/i.test(x[0])) as [string][];
+  if (!v.length) return 0;
+  const [{ n }] = await bd()`select count(*)::int n from tacoland.productos where origen = 'mod'`; if (n > 6000) return 0;
+  const r = await agregar(bd(), v.map(([item]) => { const m = mueble(item); return { item, nombre: nombre(m.grupo, m.variante), ...m, categoria: 'mod' }; }), 'mod');
+  return r.count;
+}
