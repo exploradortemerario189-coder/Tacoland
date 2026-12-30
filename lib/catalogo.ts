@@ -6,7 +6,9 @@ import { GRATIS, mueble, prohibido } from './articulos';
 import DATOS from './catalogo.json';
 
 /** Objeto de Minecraft, grupo, variante, color, categoría y precio sugerido. */
-const LISTA: [string, string, string, string, string, number][] = [...(DATOS as [string, string, string, string, string, number][]),
+/** Nick pidió que todo lo de la tienda cueste 100 veces lo propuesto; los marcos y fondos llevan el precio que ella puso. */
+const POR = 100;
+const LISTA: [string, string, string, string, string, number][] = [...(DATOS as [string, string, string, string, string, number][]).map((x) => [...x.slice(0, 5), x[5] * POR] as [string, string, string, string, string, number]),
   ...MARCOS.map((n, i) => [`deco:marco_${i}`, `Marco ${n}`, '', '#c21f3a', 'marcos', 3000] as [string, string, string, string, string, number]).slice(GRATIS.marco), ...FONDOS.map((f, i) => [`deco:fondo_${i}`, `Fondo ${f.nombre}`, '', '#c21f3a', 'fondos', 7000] as [string, string, string, string, string, number]).slice(GRATIS.fondo)];
 const VERSION = 3, completo = (i: string) => (i.includes(':') ? i : 'minecraft:' + i);
 const nombre = (g: string, v: string) => (v ? `${g} (${v.toLowerCase()})` : g);
@@ -30,6 +32,6 @@ export async function recibirObjetos(l: unknown): Promise<number> {
   const v = (Array.isArray(l) ? l : []).slice(0, 400).filter((x) => Array.isArray(x) && typeof x[0] === 'string' && x[0].length <= 150 && /^[A-Za-z0-9_.-]+:[A-Za-z0-9_./-]+$/.test(x[0]) && !/^(minecraft|taco):/.test(x[0]) && !x[1] && !prohibido(x[0]) && !/(debug|dummy|icon|invisible|spawn)/i.test(x[0])) as [string][];
   if (!v.length) return 0;
   const [{ n }] = await bd()`select count(*)::int n from tacoland.productos where origen = 'mod'`; if (n > 6000) return 0;
-  const r = await agregar(bd(), v.map(([item]) => { const m = mueble(item); return { item, nombre: nombre(m.grupo, m.variante), ...m, categoria: 'mod' }; }), 'mod');
+  const r = await agregar(bd(), v.map(([item]) => { const m = mueble(item); return { item, nombre: nombre(m.grupo, m.variante), ...m, precio: m.precio * POR, categoria: 'mod' }; }), 'mod');
   return r.count;
 }
