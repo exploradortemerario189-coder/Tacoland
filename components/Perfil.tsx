@@ -31,6 +31,9 @@ const FALTA = 'Sin registrar';
 const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const Aro = memo(({ marco, color }: { marco: number; color: number }) => <svg className="aro" viewBox="-190 -190 380 380" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dibujarMarco(marco, color) }} />);
 Aro.displayName = 'Aro';
+/** El mismo marco como imagen fija: en la lista hay muchos a la vez y así el teléfono no los redibuja. */
+const AroFijo = memo(({ marco, color }: { marco: number; color: number }) => <img className="aro" alt="" width={190} height={190} src={`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-190 -190 380 380" width="380" height="380">${dibujarMarco(marco, color)}</svg>`)}`} />);
+AroFijo.displayName = 'AroFijo';
 type Adorno = Partial<Pick<Datos, 'fondo' | 'marco' | 'color'>>;
 const Candado = () => <svg className="candado" viewBox="0 0 48 56" aria-hidden="true"><path d="M13 26V17a11 11 0 0 1 22 0v9" fill="none" stroke="#33060d" strokeWidth="12" strokeLinecap="round" /><path d="M13 26V17a11 11 0 0 1 22 0v9" fill="none" stroke="#ffe48a" strokeWidth="5" strokeLinecap="round" /><rect x="4" y="23" width="40" height="30" rx="8" fill="#e8ab35" stroke="#33060d" strokeWidth="4" /><path d="M8 29a4 4 0 0 1 4-3h24a4 4 0 0 1 4 3" fill="none" stroke="#fff0ae" strokeWidth="2.5" strokeLinecap="round" /><path d="M24 33a4.5 4.5 0 0 0-2.4 8.3L20.500 47h7l-1.100-5.700A4.500 4.500 0 0 0 24 33Z" fill="#33060d" /></svg>;
 type Compra = { tipo: 'marco' | 'fondo'; n: number };
@@ -43,7 +46,7 @@ function Decorar({ p, elegir, ocupado, comprado }: { p: Datos; elegir: (c: Adorn
   const grupo = (titulo: string, clase: string, k: keyof Adorno, nombres: readonly string[], dibujo: (i: number) => ReactNode) => <fieldset className={clase}><legend>{titulo}</legend><div>
     {nombres.map((x, i) => <label key={x}><input type="radio" name={k} checked={p[k] === i} disabled={ocupado && k === 'fondo'} onChange={() => { if (mio(k, i)) elegir({ [k]: i }); else { solicitud.current = crypto.randomUUID(); setError(''); setQuiere({ tipo: k as Compra['tipo'], n: i }); } }} /><span className={mio(k, i) ? "dib" : "dib cerrado"}>{dibujo(i)}{!mio(k, i) && <Candado />}</span><span>{x}{!mio(k, i) && <span className="oculto"> (sin comprar)</span>}{!mio(k, i) && <em>{de(k, i) ? cifra(de(k, i).precio) : 'No disponible'}</em>}</span></label>)}</div></fieldset>;
   return <section className="pf-c decorar" id="decorar"><h3>Decora tu perfil</h3>
-    {grupo('Marco de la foto', 'marcos', 'marco', MARCOS, (i) => <Aro marco={i} color={p.color} />)}
+    {grupo('Marco de la foto', 'marcos', 'marco', MARCOS, (i) => <AroFijo marco={i} color={p.color} />)}
     {grupo('Color del marco', 'colores', 'color', COLORES.map((x) => x.nombre), (i) => <i style={{ background: `linear-gradient(135deg,${COLORES[i].c} 50%,${COLORES[i].b} 50%)`, borderColor: COLORES[i].d, outlineColor: COLORES[i].o }} />)}
     {grupo('Fondo', 'fondos', 'fondo', FONDOS.map((x) => x.nombre), (i) => <img src={`/fondos/mini-${i}.webp`} alt="" width={180} height={240} loading="lazy" />)}
     <small>Lo que elijas se guarda solo. Lo que tiene precio se paga una vez con tu Dinero disponible y queda tuyo.</small>

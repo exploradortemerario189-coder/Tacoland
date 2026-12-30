@@ -3,7 +3,7 @@ import { azar, brillantina, cana, estrella, hoja, koi, lienzo, lomos, nubecita, 
 import { type Mundo, VIVOS } from '@/lib/vivos';
 import { type PointerEvent as PointerEventoReact, useEffect, useRef } from 'react';
 
-/** Fondo vivo del perfil: un cielo de terciopelo con profundidad. 0: rombos de arlequín y focos de teatro; 1: azulejos y estrellas sobre noche azul; 2: estrellas doradas entre nubes.
+/** Fondo vivo del perfil: un cielo de terciopelo con profundidad. 0: rombos de arlequín y focos de teatro; 2: estrellas doradas entre nubes.
  *  Responde al dedo, al ratón y al desplazamiento, y se queda quieto si se pidió reducir el movimiento. */
 /** Lo que cambia en cada escena. giran: las piezas dan vueltas sobre sí mismas en vez de voltearse. */
 type Escenario = { tono: string[]; mancha: string; luz: string; rombos?: [string, string, string?]; giran?: boolean; piezas?: number; aire: 'astros' | 'polvo' | 'confeti' | 'petalos' | 'brasas' | 'palos' | 'perlas' | 'burbujas' | 'nada'; chispa: string; clase: string };
@@ -19,7 +19,7 @@ const AIRE: Record<string, { v: number; r: [number, number]; n: number; s: () =>
 };
 const E: Escenario[] = [
   { tono: ['#6b0a14', '#26070d', '#050203'], mancha: '#a5141f', luz: '255,130,90', rombos: ['rgba(255,120,100,.075)', 'rgba(240,200,120,.10)'], aire: 'polvo', chispa: '#ffe2a0', clase: 'telones' },
-  { tono: ['#1d57a6', '#0b2456', '#030818'], mancha: '#3f86d6', luz: '110,185,255', rombos: ['rgba(150,200,255,.075)', 'rgba(240,200,120,.10)'], aire: 'astros', chispa: '#ffe7a3', clase: 'telones' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#ffd27a', clase: 'telones piedra' },
   { tono: ['#7d0b12', '#430307', '#170103'], mancha: '#d3202a', luz: '255,120,70', piezas: 0, aire: 'astros', chispa: '#ffe7a3', clase: 'nubes' },
   { tono: ['#fbf0d8', '#ecd8b0', '#b98f5c'], mancha: '#cf9a5e', luz: '255,255,235', rombos: ['rgba(190,40,40,.13)', 'rgba(150,90,40,.16)'], aire: 'confeti', chispa: '#d03a2e', clase: 'circo entera' },
   { tono: ['#5a0c22', '#28040f', '#080104'], mancha: '#8d1836', luz: '255,90,110', giran: true, aire: 'petalos', chispa: '#e2546a', clase: 'telones' },
@@ -33,7 +33,7 @@ const E: Escenario[] = [
   { tono: ['#fdeedd', '#efcfe0', '#a9b8e8'], mancha: '#f3b9cf', luz: '255,250,225', giran: true, piezas: .7, aire: 'nada', chispa: '#9fd67c', clase: 'sola' },
   { tono: ['#f4d9cc', '#a9cfd0', '#2f7f8c'], mancha: '#f0b9a8', luz: '255,240,215', piezas: 0, aire: 'nada', chispa: '#fff6e6', clase: 'sola' },
   { tono: ['#c4cfcc', '#9db0b0', '#7d9496'], mancha: '#e39ab8', luz: '255,235,225', piezas: 0, aire: 'nada', chispa: '#ffd3e2', clase: 'sola' },
-  // Del 15 en adelante (y el 7) la escena completa vive en lib/vivos.ts; aquí solo cuenta el color de las chispas
+  // Del 15 en adelante (y el 1 y el 7) la escena completa vive en lib/vivos.ts; aquí solo cuenta el color de las chispas
   { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#8df0c8', clase: 'sola' },
   { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#fff0b8', clase: 'sola' },
   { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#f6cf7c', clase: 'sola' },
@@ -74,9 +74,8 @@ export default function Escena({ fondo }: { fondo: number }) {
         if (fondo === 4) { const q = rosa(110, '#8d1f3d', '#470a1e', '#12020a', 5); for (let i = 0; i < Math.max(9, W * H / 32000); i++) { const l = 60 + r() * 130, px = r() * (W + z), py = r() * (H + z); y.save(); y.globalAlpha = .34; y.translate(px, py); y.rotate(r() * 6); y.drawImage(q, -l, -l, l * 2, l * 2); y.restore(); } }
         if (fondo === 6) { y.lineWidth = 3; for (let i = 0; i < 16; i++) { const px = r() * W, py = r() * H, l = 40 + r() * 150; for (let q = 8; q < l; q += 9) { y.strokeStyle = `rgba(255,150,50,${.05 + r() * .06})`; y.beginPath(); y.arc(px, py, q, 0, TAU); y.stroke(); } } }
         for (let i = 0; i < 260; i++) { y.globalAlpha = .035; y.fillStyle = r() > .5 ? mancha : '#000'; y.beginPath(); y.ellipse(r() * W, r() * H, 10 + r() * 90, 6 + r() * 40, r() * 3, 0, TAU); y.fill(); } }), g: estrella(90, 8, .1, 2.1), k: estrella(60, 4, .16), e: estrella(70, 8, .42) };
-      const cantos = (x: CanvasRenderingContext2D, color: string) => { x.lineJoin = 'round'; x.strokeStyle = color; x.lineWidth = 9; x.beginPath(); x.moveTo(60, 3); x.lineTo(117, 85); x.lineTo(60, 167); x.lineTo(3, 85); x.closePath(); x.stroke(); x.lineWidth = 2; x.strokeStyle = 'rgba(70,35,5,.8)'; x.beginPath(); x.moveTo(60, 15); x.lineTo(109, 85); x.lineTo(60, 155); x.lineTo(11, 85); x.closePath(); x.stroke(); }, sello = (m: number) => (x: CanvasRenderingContext2D) => { const e = estrella(m, 8, .42); x.drawImage(e, 60 - m, 85 - m); cantos(x, '#dba53c'); };
+      const cantos = (x: CanvasRenderingContext2D, color: string) => { x.lineJoin = 'round'; x.strokeStyle = color; x.lineWidth = 9; x.beginPath(); x.moveTo(60, 3); x.lineTo(117, 85); x.lineTo(60, 167); x.lineTo(3, 85); x.closePath(); x.stroke(); x.lineWidth = 2; x.strokeStyle = 'rgba(70,35,5,.8)'; x.beginPath(); x.moveTo(60, 15); x.lineTo(109, 85); x.lineTo(60, 155); x.lineTo(11, 85); x.closePath(); x.stroke(); };
       if (fondo === 0) Object.assign(s, { a: rombo(60, 85, '#a5111f', '#ee4a4e', '#4c040b', 7, (x) => cantos(x, '#dba53c')), b: rombo(60, 85, '#1b171e', '#5c5364', '#040304', 11, (x) => cantos(x, '#dba53c')), c: rombo(60, 85, '#ecd9b4', '#fffaea', '#b99b6b', 23, (x) => cantos(x, '#dba53c')) });
-      if (fondo === 1) Object.assign(s, { a: rombo(60, 85, '#2f6fc0', '#8fc0f2', '#12315f', 7, sello(26)), b: rombo(60, 85, '#163a78', '#4c82c8', '#08193a', 13, sello(26)), c: rombo(60, 85, '#efe0c4', '#fffdf2', '#c3a684', 23, sello(42)) });
       const figura = (k: number, l: number, color?: string) => (x: Trazo) => { x.save(); x.translate(60, 85); palo(x, k, l); x.fillStyle = color ?? oro(x, l); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 5; x.fill(); x.shadowBlur = 0; x.lineWidth = 2.5; x.strokeStyle = color ? '#e9bd6b' : '#5e3a0a'; x.stroke(); x.restore(); cantos(x, '#dba53c'); };
       if (fondo === 3) Object.assign(s, { a: rombo(60, 85, '#c5302b', '#f0705a', '#7c1614', 7, figura(2, 36)), b: rombo(60, 85, '#335a80', '#7da4c4', '#1b3450', 11, figura(3, 30)), c: rombo(60, 85, '#f3dfb4', '#fffaea', '#c9a469', 23, figura(0, 30, '#c5302b')) });
       if (fondo === 8) Object.assign(s, { a: rombo(60, 85, '#2f6b3a', '#6fae62', '#143a1d', 7, figura(2, 36)), b: rombo(60, 85, '#8a1620', '#d24a50', '#47060d', 11, figura(0, 32)), c: rombo(60, 85, '#a9a64c', '#e3df92', '#5c5a1c', 23, figura(0, 30, '#9b1420')) });
@@ -90,10 +89,10 @@ export default function Escena({ fondo }: { fondo: number }) {
       if (fondo === 13) Object.assign(s, { a: nubecita(260, '#fbf1df', '#e9b8a6', 3, '#b98b52', '#b98b52'), b: lomos(260, '#7fc0c0', '#1f6d7c', '#d8c48c', 8), c: nubecita(260, '#fdf6e8', '#ecd3b0', 19, '#b98b52', '#b98b52'), d: lomos(260, '#4f9fa8', '#14505f', '#9fd0cc', 14) });
       if (fondo === 14) Object.assign(s, { a: nubecita(260, '#fbf3e2', '#e6d8c0', 3, '#8a4a30', '#8a4a30'), b: lomos(260, '#ee8db0', '#c2356f', '#fbe3d6', 8), c: nubecita(260, '#fffaf0', '#efe2cc', 19, '#8a4a30', '#8a4a30'), d: lomos(260, '#d63a72', '#8f1040', '#f8c9c9', 14), z: rizo(150, '#d81f5a', '#8d0a2e', '#fbe0cf') });
       cardumen = fondo === 10 || fondo === 11 ? Array.from({ length: Math.round(Math.min(fondo === 10 ? 22 : 11, (fondo === 10 ? 11 : 6) + W * H / 90000)) }, (_, i) => { const px = r() * W, py = r() * H; return { x: px, y: py, a: Math.atan2(H * .33 - py, W / 2 - px), r: fondo === 10 ? 44 + (i % 4) * 16 + r() * 18 : 26 + r() * 20, m: fondo === 10 ? 'cbaba'[i % 5] : 'abc'[i % 3], f: r() * TAU }; }).sort((p, q) => p.r - q.r) : [];
-      if (rombos) s.o = rombo(60, 85, '#dfa73a', '#fff3c0', '#87550f', 31, fondo === 1 ? sello(44) : figura(fondo === 0 ? 2 : 0, 34, '#8d1424'));
+      if (rombos) s.o = rombo(60, 85, '#dfa73a', '#fff3c0', '#87550f', 31, figura(fondo === 0 ? 2 : 0, 34, '#8d1424'));
       const polvo = aire?.s() ?? [], varios = polvo.length || 1; polvo.forEach((c, i) => { s['p' + i] = c; });
       cielo.length = 0; const n = Math.round(Math.min(60, 22 + W * H / 26000) * (astral ? 1 : aire?.n ?? 0)), piezas = Math.round(Math.min(30, 15 + W * H / 60000) * (E[fondo].piezas ?? 1));
-      for (let i = 0; i < n; i++) { const k = r(), grande = astral && i < 6; cielo.push({ x: r(), y: r(), r: aire ? aire.r[0] + k * (aire.r[1] - aire.r[0]) : grande ? 26 + r() * 30 : (4 + k * 13) * (fondo === 1 && k > .6 ? 1.15 : 1), k: .2 + k * .8, f: r() * TAU, p: grande ? 1 : 0, m: aire ? 'p' + (i % varios) : grande ? 'g' : fondo === 1 && k > .6 ? 'e' : 'k', g: 0 }); }
+      for (let i = 0; i < n; i++) { const k = r(), grande = astral && i < 6; cielo.push({ x: r(), y: r(), r: aire ? aire.r[0] + k * (aire.r[1] - aire.r[0]) : grande ? 26 + r() * 30 : (4 + k * 13), k: .2 + k * .8, f: r() * TAU, p: grande ? 1 : 0, m: aire ? 'p' + (i % varios) : grande ? 'g' : 'k', g: 0 }); }
       for (let i = 0; i < piezas; i++) { const k = (i + .5) / piezas, x0 = (i * .7549 + .08) % 1; cielo.push({ x: x0, y: (i * .5698 + .1 + r() * .06) % 1, r: 13 + k * k * 34, k: .25 + k, f: r() * TAU, p: 2, m: 'abc'[i % 3], g: (r() > .5 ? 1 : -1) * (.25 + r() * .35) }); }
       cielo.sort((a, b) => a.k - b.k);
       pinta(performance.now(), true);

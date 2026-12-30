@@ -1,7 +1,7 @@
 // Los fondos vivos del perfil, en orden. «tapa» son los botones para cubrir y descubrir la escena; cada fondo lo hace a su manera (components/Tapa.tsx y lib/vivos.ts).
 export const FONDOS: { nombre: string; largo: string; tapa: [cubrir: string, descubrir: string] }[] = [
   { nombre: 'Rombos', largo: 'Rombos rojos y negros', tapa: ['Cerrar cortinas', 'Abrir cortinas'] },
-  { nombre: 'Noche azul', largo: 'Noche azul con azulejos', tapa: ['Cubrir con azulejos', 'Quitar azulejos'] },
+  { nombre: 'Noche azul', largo: 'Azulejos azules con estrellas', tapa: ['Cubrir con azulejos', 'Quitar azulejos'] },
   { nombre: 'Estrellas rojas', largo: 'Cielo rojo con estrellas', tapa: ['Cubrir con nubes', 'Despejar nubes'] },
   { nombre: 'Circo', largo: 'Circo con ratones músicos', tapa: ['Bajar la carpa', 'Subir la carpa'] },
   { nombre: 'Rosas', largo: 'Rosas oscuras y telón rojo', tapa: ['Cubrir con rosas', 'Apartar rosas'] },

@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { VIVOS } from '@/lib/vivos';
 import { azar, cana, estrella, koi, lienzo, lomos, nubecita, oro, palo, pez, rama, remolino, rizo, rosa, TAU, type Trazo } from '@/lib/dibujos';
 
-/** Lo que cubre cada escena. Cada fondo tiene su manera: azulejos que se voltean, carpa que cae, rosas que florecen, cielo que se junta,
+/** Lo que cubre cada escena. Cada fondo tiene su manera: carpa que cae, rosas que florecen, cielo que se junta,
  *  espiral que gira, corazón que se cierra, abanico que se despliega, peces que llegan, agua que sube, bambú que crece,
  *  nubes que se entrelazan y remolino. Las de los demás fondos están en lib/vivos.ts. Los fondos 0 y 2 usan las cortinas y las nubes hechas con estilos. */
 const tope = (v: number) => Math.max(0, Math.min(1, v));
@@ -19,15 +19,6 @@ const imagen = (src: string, otra: () => void) => { const i = new Image(); i.onl
 const base = (x: Trazo, W: number, H: number, k: number, color: string, desde = .72) => { const a = tope((k - desde) / (1 - desde)); if (!a) return; x.globalAlpha = a; x.fillStyle = color; x.fillRect(0, 0, W, H); x.globalAlpha = 1; };
 const puntos = (W: number, H: number, paso: number, semilla: number, desorden = .5) => { const r = azar(semilla), l: { x: number; y: number; a: number; b: number }[] = []; for (let j = -1; j * paso * .86 < H + paso; j++) for (let i = -1; i * paso < W + paso; i++) l.push({ x: (i + (j & 1 ? .5 : 0) + (r() - .5) * desorden) * paso, y: (j + (r() - .5) * desorden) * paso * .86, a: r(), b: r() }); return l; };
 
-const azulejos: Hacer = (W, H) => {
-  const c = W < 700 ? W / 4 : W / Math.round(W / 130), n = Math.round(W / c), m = Math.ceil(H / c), l = 200;
-  const loza = (fondo: string, trazo: string, claro: string, tipo: number) => lienzo(l, l, (x) => { const g = x.createLinearGradient(0, 0, l, l); g.addColorStop(0, claro); g.addColorStop(.25, fondo); g.addColorStop(1, fondo); x.fillStyle = g; x.fillRect(0, 0, l, l); x.strokeStyle = trazo; x.lineWidth = 7;
-    for (const [a, b] of [[0, 0], [l, 0], [0, l], [l, l]]) for (const q of tipo ? [48, 66, 100] : [40, 82]) { x.beginPath(); x.arc(a, b, q, 0, TAU); x.stroke(); }
-    if (tipo) { const e = estrella(52, 8, .42); x.drawImage(e, l / 2 - 52, l / 2 - 52); } else { x.fillStyle = trazo; for (let i = 0; i < 4; i++) { x.save(); x.translate(l / 2, l / 2); x.rotate(i * TAU / 4 + TAU / 8); x.beginPath(); x.ellipse(0, -30, 13, 30, 0, 0, TAU); x.fill(); x.restore(); } x.fillStyle = '#e0ab43'; x.beginPath(); x.arc(l / 2, l / 2, 13, 0, TAU); x.fill(); }
-    x.strokeStyle = '#d9a441'; x.lineWidth = 6; x.strokeRect(3, 3, l - 6, l - 6); x.strokeStyle = 'rgba(0,10,40,.55)'; x.lineWidth = 2; x.strokeRect(1, 1, l - 2, l - 2); });
-  const s = [loza('#2a68b8', '#e9dcc0', '#7db2ec', 1), loza('#f0e3c8', '#2a5ca4', '#fffaf0', 0), loza('#143a7c', '#5c9be0', '#4c82c8', 0)];
-  return (x, k, t) => { base(x, W, H, k, '#0b2456', .85); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const p = turno(k, (i / n + j / m) / 2, 1.8); if (!p) continue; const g = Math.cos((1 - suave(p)) * Math.PI / 2 * 3), q = Math.abs(g), y = j * c + c / 2; x.save(); x.translate(i * c + c / 2, y); x.scale(q, 1); x.globalAlpha = Math.min(1, p * 4); x.drawImage(s[g < 0 ? 2 : (i + j) % 2 ? 1 : (i * 3 + j) % 4 ? 0 : 2], -c / 2 - .5, -c / 2 - .5, c + 1, c + 1); const b = Math.max(0, Math.sin(t * .0012 - (i + j) * .45) - .8) * 1.6 + (1 - q) * .5; if (b > 0) { x.globalAlpha = Math.min(.45, b); x.fillStyle = '#fff'; x.fillRect(-c / 2, -c / 2, c, c); } x.restore(); } };
-};
 const carpa: Hacer = (W, H) => {
   const M = 90, tela = lienzo(W, H + M, (x) => { const n = W < 700 ? 9 : 17, cx = W / 2, y1 = H + 34, w = W * 1.12 / n;
     for (let i = 0; i < n; i++) { const a = -W * .06 + i * w, rojo = i % 2 === 0, g = x.createLinearGradient(a, 0, a + w, 0); g.addColorStop(0, rojo ? '#7c1512' : '#c9a876'); g.addColorStop(.45, rojo ? '#d03a2e' : '#fdf1d4'); g.addColorStop(1, rojo ? '#8f1b16' : '#d4b683'); x.fillStyle = g; const s = (q: number) => cx + (q - cx) * .34; x.beginPath(); x.moveTo(s(a), 0); x.quadraticCurveTo(s(a) + (a - s(a)) * .35, H * .55, a, y1); x.quadraticCurveTo(a + w / 2, y1 + 62, a + w, y1); x.quadraticCurveTo(s(a + w) + (a + w - s(a + w)) * .35, H * .55, s(a + w), 0); x.fill(); x.strokeStyle = '#d9a441'; x.lineWidth = 6; x.beginPath(); x.moveTo(a, y1); x.quadraticCurveTo(a + w / 2, y1 + 62, a + w, y1); x.stroke(); }
@@ -71,7 +62,7 @@ const trenza: Hacer = (W, H) => { const R = W < 700 ? 118 : 190, s = [nubecita(2
 const vortice: Hacer = (W, H) => { const R = W < 700 ? 112 : 180, D = Math.hypot(W, H) / 2, s = [nubecita(220, '#fbf3e2', '#e6d8c0', 3, '#8a4a30', '#8a4a30'), lomos(220, '#ee8db0', '#c2356f', '#fbe3d6', 8), nubecita(220, '#fffaf0', '#efe2cc', 19, '#8a4a30', '#8a4a30'), lomos(220, '#d63a72', '#8f1040', '#f8c9c9', 14)], z = rizo(200, '#d81f5a', '#8d0a2e', '#fbe0cf'), l: { q: number; a: number; m: number }[] = []; for (let q = D + R * .4, j = 0; q > R * .3; q -= R * .62, j++) { const n = Math.max(5, Math.ceil(TAU * q / (R * 1.05))); for (let i = 0; i < n; i++) l.push({ q, a: (i + j * .37) / n * TAU, m: (j * 3 + 1 + (i % 5 === 0 ? 1 : 0)) % 4 }); }
   return (x, k, t) => { base(x, W, H, k, '#c2356f', .85); x.save(); x.translate(W / 2, H / 2); for (const o of l) { const p = suave(turno(k, 1 - o.q / (D + R), .8)); if (!p) continue; const v = 1 - p, a = o.a + v * 2.6 + t * .00008, q = o.q + v * (D + R * 1.5), m = s[o.m], h = m.height / m.width; x.save(); x.translate(Math.cos(a) * q, Math.sin(a) * q); x.rotate(v * 2 + Math.sin(t * .0006 + o.a * 5) * .05); x.drawImage(m, -R, -R * h, R * 2, R * 2 * h); if (o.m === 3) x.drawImage(z, -R * .5, -R * .5, R, R); x.restore(); } const p = rebote(tope((k - .7) / .3)); if (p > 0) { x.rotate((1 - p) * -4 + t * .0002); const q = R * 1.05 * p; x.drawImage(z, -q, -q, q * 2, q * 2); } x.restore(); };
 };
-const TAPAS: Record<number, Hacer> = { 1: azulejos, 3: carpa, 4: rosal, 5: cielo, 6: espiral, 8: corazon, 9: abanico, 10: banco, 11: marea, 12: bosque, 13: trenza, 14: vortice };
+const TAPAS: Record<number, Hacer> = { 3: carpa, 4: rosal, 5: cielo, 6: espiral, 8: corazon, 9: abanico, 10: banco, 11: marea, 12: bosque, 13: trenza, 14: vortice };
 export const tieneTapa = (fondo: number) => fondo in TAPAS || fondo in VIVOS;
 
 export default function Tapa({ fondo, cerrado }: { fondo: number; cerrado: boolean }) {
