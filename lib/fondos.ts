@@ -1,19 +1,18 @@
-// Los fondos vivos del perfil, en orden. «tapa» es lo que cubre la escena: un telón, nubes o espirales.
-export const FONDOS: { nombre: string; largo: string; tapa: keyof typeof TAPAS }[] = [
-  { nombre: 'Rombos', largo: 'Rombos rojos y negros', tapa: 'telon' },
-  { nombre: 'Noche azul', largo: 'Noche azul con azulejos', tapa: 'telon' },
-  { nombre: 'Estrellas rojas', largo: 'Cielo rojo con estrellas', tapa: 'nubes' },
-  { nombre: 'Circo', largo: 'Circo con ratones músicos', tapa: 'telon' },
-  { nombre: 'Rosas', largo: 'Rosas oscuras y telón rojo', tapa: 'telon' },
-  { nombre: 'Nubes azules', largo: 'Nubes azules con oro', tapa: 'nubes' },
-  { nombre: 'Espirales', largo: 'Espirales naranjas', tapa: 'espirales' },
-  { nombre: 'Naipes', largo: 'Naipes morados y dorados', tapa: 'telon' },
-  { nombre: 'Corazón', largo: 'Corazón con ojo y rombos verdes', tapa: 'telon' },
-  { nombre: 'Abanico', largo: 'Abanico y estrellas colgantes', tapa: 'telon' },
-  { nombre: 'Peces', largo: 'Peces que siguen la luz', tapa: 'peces' },
-  { nombre: 'Estanque', largo: 'Remolinos de agua y peces dorados', tapa: 'agua' },
-  { nombre: 'Bambú', largo: 'Bosque de bambú pintado', tapa: 'bambu' },
-  { nombre: 'Nubes pastel', largo: 'Nubes crema, rosa y turquesa', tapa: 'nubes' },
-  { nombre: 'Nubes rosas', largo: 'Nubes rosas con rizos', tapa: 'nubes' },
+// Los fondos vivos del perfil, en orden. «tapa» son los botones para cubrir y descubrir la escena; cada fondo lo hace a su manera (components/Tapa.tsx).
+export const FONDOS: { nombre: string; largo: string; tapa: [cubrir: string, descubrir: string] }[] = [
+  { nombre: 'Rombos', largo: 'Rombos rojos y negros', tapa: ['Cerrar cortinas', 'Abrir cortinas'] },
+  { nombre: 'Noche azul', largo: 'Noche azul con azulejos', tapa: ['Cubrir con azulejos', 'Quitar azulejos'] },
+  { nombre: 'Estrellas rojas', largo: 'Cielo rojo con estrellas', tapa: ['Cubrir con nubes', 'Despejar nubes'] },
+  { nombre: 'Circo', largo: 'Circo con ratones músicos', tapa: ['Bajar la carpa', 'Subir la carpa'] },
+  { nombre: 'Rosas', largo: 'Rosas oscuras y telón rojo', tapa: ['Cubrir con rosas', 'Apartar rosas'] },
+  { nombre: 'Nubes azules', largo: 'Nubes azules con oro', tapa: ['Cerrar el cielo', 'Abrir el cielo'] },
+  { nombre: 'Espirales', largo: 'Espirales naranjas', tapa: ['Girar la espiral', 'Deshacer espiral'] },
+  { nombre: 'Naipes', largo: 'Naipes morados y dorados', tapa: ['Repartir naipes', 'Recoger naipes'] },
+  { nombre: 'Corazón', largo: 'Corazón con ojo y rombos verdes', tapa: ['Cerrar el corazón', 'Abrir el corazón'] },
+  { nombre: 'Abanico', largo: 'Abanico y estrellas colgantes', tapa: ['Desplegar abanico', 'Cerrar abanico'] },
+  { nombre: 'Peces', largo: 'Peces que siguen la luz', tapa: ['Llamar a los peces', 'Soltar a los peces'] },
+  { nombre: 'Estanque', largo: 'Remolinos de agua y peces dorados', tapa: ['Subir el agua', 'Bajar el agua'] },
+  { nombre: 'Bambú', largo: 'Bosque de bambú pintado', tapa: ['Crecer el bambú', 'Apartar el bambú'] },
+  { nombre: 'Nubes pastel', largo: 'Nubes crema, rosa y turquesa', tapa: ['Juntar nubes', 'Separar nubes'] },
+  { nombre: 'Nubes rosas', largo: 'Nubes rosas con rizos', tapa: ['Hacer remolino', 'Deshacer remolino'] },
 ];
-export const TAPAS = { telon: ['Cerrar cortinas', 'Abrir cortinas'], nubes: ['Cubrir con nubes', 'Despejar nubes'], espirales: ['Cubrir con espirales', 'Quitar espirales'], peces: ['Cubrir con peces', 'Apartar peces'], agua: ['Cubrir con agua', 'Calmar el agua'], bambu: ['Cubrir con bambú', 'Apartar bambú'] } as const;

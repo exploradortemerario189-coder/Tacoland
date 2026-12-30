@@ -2,9 +2,10 @@
 import { memo, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Estado } from '@/lib/estado';
 import { Simbolo } from './Arte';
-import { FONDOS, TAPAS } from '@/lib/fondos';
+import { FONDOS } from '@/lib/fondos';
 import { COLORES, dibujarMarco, MARCOS } from '@/lib/marcos';
 import Escena, { Joya, Tropa } from './Escena';
+import Tapa, { tieneTapa } from './Tapa';
 import { Aviso, pedir, useAccion } from './Espectaculo';
 
 type Datos = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number; sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: boolean };
@@ -43,7 +44,7 @@ export default function Perfil({ e, volver }: { e: Estado; volver: () => void })
   const [p, setP] = useState<Datos | null>(null), [texto, setTexto] = useState(''), [nombre, setNombre] = useState(''), [edad, setEdad] = useState(''), [listo, setListo] = useState('');
   const archivo = useRef<HTMLInputElement>(null), abre = useRef<HTMLButtonElement>(null), cierra = useRef<HTMLButtonElement>(null);
   // Al entrar, el perfil está cubierto (por un telón o, en el cielo de estrellas, por nubes); se descubre solo y luego se cubre y descubre a gusto
-  const [cerrado, setCerrado] = useState(true), telon = !!p, tapa = FONDOS[p?.fondo ?? 0].tapa, nubes = tapa !== 'telon', [cubrir, destapar] = TAPAS[tapa];
+  const [cerrado, setCerrado] = useState(true), telon = !!p, nubes = p?.fondo === 2, [cubrir, destapar] = FONDOS[p?.fondo ?? 0].tapa;
   useEffect(() => { if (!telon) return; const t = setTimeout(() => setCerrado(false), 700); return () => clearTimeout(t); }, [telon]);
   const mover = (c: boolean) => { setCerrado(c); if (c) scrollTo({ top: 0 }); setTimeout(() => (c ? abre : cierra).current?.focus({ preventScroll: true }), 60); };
   const datos = (x: Datos) => { setNombre(x.nombre ?? ''); setEdad(String(x.edad ?? '')); };
@@ -92,5 +93,5 @@ export default function Perfil({ e, volver }: { e: Estado; volver: () => void })
     </div>
     <p className="pf-nota">Solo tú y la administración pueden ver este perfil. Puedes cambiar tu foto, tu nombre, tu edad, tu historia y la decoración; si otro dato no es correcto, avisa a la administración.</p>
   </main>
-    {telon && <div className={`cortinaje c${p.fondo}${nubes ? ' nublado' : ''}${cerrado ? ' cerrado' : ''}${mudando ? ' mudando' : ''}`} inert={!cerrado || mudando} onClick={() => mover(false)}>{nubes ? <>{[1, 2, 3, 4].map((k) => <s key={k} className={`n${k}`}><b /></s>)}{[[14, 16, 54], [74, 12, 34], [82, 63, 60], [20, 72, 40], [58, 86, 28], [44, 25, 24]].map(([x, y, r], k) => <svg key={k} viewBox="-50 -50 100 100" style={{ left: `${x}%`, top: `${y}%`, width: r * 1.6, animationDelay: `${k * -.7}s` }}><path d="M0-50 5-12 18-18 12-5 50 0 12 5 18 18 5 12 0 50-5 12-18 18-12 5-50 0-12-5-18-18-5-12Z" fill="#ffe7a6" stroke="#9a6418" strokeWidth="1.5" /></svg>)}</> : <><i /><i /></>}<button ref={abre} className="pf-b" onClick={(ev) => { ev.stopPropagation(); mover(false); }}>{destapar}</button>{!nubes && <><Joya fondo={p.fondo} /><Tropa fondo={p.fondo} /></>}</div>}</>;
+    {telon && <div className={`cortinaje c${p.fondo}${nubes ? ' nublado' : ''}${cerrado ? ' cerrado' : ''}${mudando ? ' mudando' : ''}`} inert={!cerrado || mudando} onClick={() => mover(false)}>{nubes ? <>{[1, 2, 3, 4].map((k) => <s key={k} className={`n${k}`}><b /></s>)}{[[14, 16, 54], [74, 12, 34], [82, 63, 60], [20, 72, 40], [58, 86, 28], [44, 25, 24]].map(([x, y, r], k) => <svg key={k} viewBox="-50 -50 100 100" style={{ left: `${x}%`, top: `${y}%`, width: r * 1.6, animationDelay: `${k * -.7}s` }}><path d="M0-50 5-12 18-18 12-5 50 0 12 5 18 18 5 12 0 50-5 12-18 18-12 5-50 0-12-5-18-18-5-12Z" fill="#ffe7a6" stroke="#9a6418" strokeWidth="1.5" /></svg>)}</> : tieneTapa(p.fondo) ? <Tapa key={p.fondo} fondo={p.fondo} cerrado={cerrado} /> : <><i /><i /></>}<button ref={abre} className="pf-b" onClick={(ev) => { ev.stopPropagation(); mover(false); }}>{destapar}</button><Joya fondo={p.fondo} />{p.fondo === 3 && <Tropa fondo={3} />}</div>}</>;
 }
