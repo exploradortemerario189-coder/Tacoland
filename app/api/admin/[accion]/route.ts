@@ -10,12 +10,13 @@ export const dynamic = 'force-dynamic';
 const filas = () => bd()`
   select p.id, p.codigo, p.bloque, p.etapa, p.primer_ingreso, p.ultimo_ingreso, p.finalizado_en, p.bloqueado_hasta > now() as bloqueado,
          i.nombre as identidad, ai.genero, ai.asignada_en as identidad_en, t.id as pieza_id, t.nombre as pieza, t.bando, ap.confirmada_en as pieza_en,
-         ah.numero as habitacion, ah.confirmada_en as habitacion_en, pp.tipo_id as prevista, tacoland.es_reservado(p.id) as reservado
+         ah.numero as habitacion, ah.confirmada_en as habitacion_en, pp.tipo_id as prevista, jv.nombre as minecraft, tacoland.es_reservado(p.id) as reservado
   from tacoland.participantes p
   left join tacoland.asignacion_identidad ai on ai.participante_id = p.id left join tacoland.identidades i on i.id = ai.identidad_id
   left join tacoland.asignacion_pieza ap on ap.participante_id = p.id left join tacoland.tipos_pieza t on t.id = ap.tipo_id
   left join tacoland.asignacion_habitacion ah on ah.participante_id = p.id
   left join tacoland.piezas_previstas pp on pp.participante_id = p.id
+  left join tacoland.juego_vinculos jv on jv.participante_id = p.id
   order by p.codigo`;
 const ESTADO = (p: any) => p.finalizado_en ? 'Participación confirmada' : p.primer_ingreso ? 'En proceso' : 'Pendiente';
 
@@ -175,6 +176,12 @@ export const POST = ruta(async (req, ctx) => {
         await sql`insert into tacoland.sanciones (participante_id, motivo) values (${id}, ${motivo})`;
       }
       await anotar(yo.usuario, b.quitar ? 'sanción quitada' : 'sanción agregada', {}, id);
+      return json({ ok: true });
+    }
+    case 'desvincular': {
+      const id = Number(b.participante) || 0;
+      if (!(await sql`delete from tacoland.juego_vinculos where participante_id = ${id} returning 1`).length) throw new Aviso('INVALIDO', 400, 'Ese ID no está en uso en Minecraft.');
+      await anotar(yo.usuario, 'desvinculado de Minecraft', {}, id);
       return json({ ok: true });
     }
     case 'desbloquear': {

@@ -31,10 +31,11 @@ const TEXTOS: Record<string, string> = {
 };
 
 type Manejador = (req: NextRequest, ctx: any) => Promise<Response>;
-export function ruta(fn: Manejador): Manejador {
+/** sinOrigen: solo para el servidor del juego, que no es un navegador y se identifica con su propia llave. */
+export function ruta(fn: Manejador, sinOrigen = false): Manejador {
   return async (req, ctx) => {
     try {
-      if (req.method !== 'GET') {
+      if (req.method !== 'GET' && !sinOrigen) {
         const origen = req.headers.get('origin');
         const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
         if (!origen || new URL(origen).host !== host) throw new Aviso('ORIGEN', 403);

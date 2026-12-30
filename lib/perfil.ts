@@ -11,6 +11,9 @@ export type Perfil = { nombre: string | null; edad: number | null; genero: 'homb
 // Si la administración cambia un nombre, la máscara se sigue encontrando por su número de identidad
 const cualMascara = (nombre: string | null, id: number | null): string | null => (nombre && NOMBRES.includes(nombre) ? nombre : id ? NOMBRES[id - 1] ?? null : null);
 
+/** Posición de la máscara en la lista, que es la misma del complemento de Minecraft; -1 si no tiene. */
+export const numeroMascara = (nombre: string | null, id: number | null) => NOMBRES.indexOf(cualMascara(nombre, id) ?? '');
+
 /** La máscara sola como imagen, en pixel art y con medidas fijas para que cualquier navegador la muestre. */
 export async function imagenMascara(id: number) {
   const [f] = await bd()`select i.id, i.nombre from tacoland.asignacion_identidad a join tacoland.identidades i on i.id = a.identidad_id where a.participante_id = ${id}`;
