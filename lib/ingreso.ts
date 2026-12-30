@@ -1,5 +1,5 @@
 import 'server-only';
-import { verificar } from './cripto.mjs';
+import { cifrar, PROVISIONAL, verificar } from './cripto.mjs';
 
 const FALLOS = 5;
 /** Acepta "t-o-a-0-1", "TOA01" o "T O A 0 1". */
@@ -11,7 +11,8 @@ export async function comprobar(tx: any, codigo: string, pin: string): Promise<R
                        from tacoland.participantes where codigo = ${codigo} for update`;
   if (!p) { await verificar(pin, '00'.repeat(16), '00'.repeat(32)); return { mal: true }; }
   if (p.bloqueado) return { faltan: p.faltan };
-  if (!/^\d{4}$/.test(pin) || !(await verificar(pin, p.pin_salt, p.pin_hash))) {
+  const provisional = p.prueba && p.pin_provisional;
+  if (!/^\d{4}$/.test(pin) || !(await verificar(pin, p.pin_salt, p.pin_hash, provisional ? PROVISIONAL : undefined))) {
     const cierra = p.intentos + 1 >= FALLOS;
     // 5 fallos: 5 min; cada bloqueo seguido dura el doble, hasta 60 min
     const min = Math.min(60, 5 * 2 ** p.bloqueos);
@@ -21,5 +22,6 @@ export async function comprobar(tx: any, codigo: string, pin: string): Promise<R
     return cierra ? { faltan: min } : { mal: true };
   }
   await tx`update tacoland.participantes set intentos = 0, bloqueos = 0, bloqueado_hasta = null where id = ${p.id}`;
+  if (provisional) { const c = await cifrar(pin); await tx`update tacoland.participantes set pin_salt = ${c.salt}, pin_hash = ${c.hash}, pin_provisional = false where id = ${p.id}`; }
   return { p };
 }

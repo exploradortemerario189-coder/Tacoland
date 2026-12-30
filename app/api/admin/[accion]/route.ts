@@ -5,14 +5,14 @@ import { asegurarCatalogo, existe } from '@/lib/catalogo';
 import { duracion, queHace } from '@/lib/sanciones';
 import { bd } from '@/lib/bd';
 import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCookie, revisarIp, ruta } from '@/lib/http';
-import { huella, nuevoToken, verificar } from '@/lib/cripto.mjs';
+import { cifrar, huella, nuevoToken, verificar } from '@/lib/cripto.mjs';
 import { combinar, MENSAJES } from '@/lib/mensajes';
 import { estadoDe } from '@/lib/estado';
 import { imagenMascara, leerDatos, leerFoto, leerHistoria, perfilDe, respuestaFoto } from '@/lib/perfil';
 export const dynamic = 'force-dynamic';
 
 const filas = () => bd()`
-  select p.id, p.codigo, p.bloque, p.etapa, p.primer_ingreso, p.ultimo_ingreso, p.finalizado_en, p.bloqueado_hasta > now() as bloqueado,
+  select p.id, p.codigo, p.bloque, p.etapa, p.prueba, p.pin_hash <> repeat('0', 64) as con_pin, p.primer_ingreso, p.ultimo_ingreso, p.finalizado_en, p.bloqueado_hasta > now() as bloqueado,
          i.nombre as identidad, ai.genero, ai.asignada_en as identidad_en, t.id as pieza_id, t.nombre as pieza, t.bando, ap.confirmada_en as pieza_en,
          ah.numero as habitacion, ah.confirmada_en as habitacion_en, pp.tipo_id as prevista, jv.nombre as minecraft, tacoland.es_reservado(p.id) as reservado
   from tacoland.participantes p
@@ -51,9 +51,9 @@ export const GET = ruta(async (req, ctx) => {
     const [participantes, piezas, identidades, [conf], historial, [{ mazo }], perfiles, sanciones, [economia], compras, cuartos] = await Promise.all([
       filas(),
       sql`select t.id, t.nombre, t.bando, t.cantidad, t.pagina_pdf, t.lema, t.descripcion, t.rasgos, t.funcion, t.reservada, count(a.*)::int as asignadas
-          from tacoland.tipos_pieza t left join tacoland.asignacion_pieza a on a.tipo_id = t.id group by t.id order by t.orden`,
+          from tacoland.tipos_pieza t left join tacoland.asignacion_pieza a on a.tipo_id = t.id and a.carta is not null group by t.id order by t.orden`,
       sql`select i.id, i.nombre, i.categoria, i.genero, p.codigo, a.asignada_en from tacoland.identidades i
-          left join tacoland.asignacion_identidad a on a.identidad_id = i.id left join tacoland.participantes p on p.id = a.participante_id order by i.id`,
+          left join tacoland.asignacion_identidad a on a.identidad_id = i.id and not a.prueba left join tacoland.participantes p on p.id = a.participante_id order by i.id`,
       sql`select * from tacoland.configuracion`,
       sql`select h.id::int, h.en, h.actor, h.accion, h.detalle, p.codigo from tacoland.historial h left join tacoland.participantes p on p.id = h.participante_id order by h.id desc limit 300`,
       sql`select count(*)::int as mazo from tacoland.mazo`,
@@ -61,7 +61,7 @@ export const GET = ruta(async (req, ctx) => {
       sql`select participante_id, id::int, motivo, efecto, porcentaje, monto::float8, creada_en, hasta, (hasta is null or hasta > tacoland.reloj()) as activa, ceil(extract(epoch from hasta - tacoland.reloj()))::float8 as faltan from tacoland.sanciones order by id desc`,
       sql`select tienda_abierta, pagos_activos, monto1::float8, monto2::float8, minutos, empezado_en, pausado_en, repartidos, ceil(minutos * 60 * (repartidos + 1) - transcurrido - case when pagos_activos then extract(epoch from clock_timestamp() - revisado_en) else 0 end)::float8 as faltan, (select count(*) || '-' || coalesce(extract(epoch from max(tocado)), 0) from tacoland.productos) as sello from tacoland.economia where id = 1`,
       sql`select c.id::int, c.nombre, c.cantidad, c.unidades, c.total::float8, c.estado, c.origen, c.en, p.codigo, i.nombre as identidad from tacoland.compras c join tacoland.participantes p on p.id = c.participante_id left join tacoland.asignacion_identidad a on a.participante_id = p.id left join tacoland.identidades i on i.id = a.identidad_id order by c.id desc limit 100`,
-      sql`select z.numero, tacoland.monto_piso(z.numero)::float8 as monto, coalesce(i.nombre, p.codigo) as quien from tacoland.habitaciones z left join tacoland.asignacion_habitacion h on h.numero = z.numero left join tacoland.participantes p on p.id = h.participante_id left join tacoland.asignacion_identidad a on a.participante_id = p.id left join tacoland.identidades i on i.id = a.identidad_id order by z.numero, p.codigo`,
+      sql`select z.numero, tacoland.monto_piso(z.numero)::float8 as monto, coalesce(i.nombre, p.codigo) as quien from tacoland.habitaciones z left join tacoland.asignacion_habitacion h on h.numero = z.numero and not tacoland.es_prueba(h.participante_id) left join tacoland.participantes p on p.id = h.participante_id left join tacoland.asignacion_identidad a on a.participante_id = p.id left join tacoland.identidades i on i.id = a.identidad_id order by z.numero, p.codigo`,
     ]);
     return json({ participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, perfiles, sanciones, economia, compras, cuartos, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
   }
@@ -80,7 +80,7 @@ export const GET = ruta(async (req, ctx) => {
   if (accion === 'mascara') return imagenMascara(Number(req.nextUrl.searchParams.get('id')) || 0);
   if (accion === 'foto') return respuestaFoto((await sql`select foto, foto_mime from tacoland.perfiles where participante_id = ${Number(req.nextUrl.searchParams.get('id')) || 0}`)[0]);
   if (accion === 'exportar') {
-    const f = await filas();
+    const f = (await filas()).filter((p) => !p.prueba);
     const hora = (d: Date | null) => d ? new Date(d).toLocaleString('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'short', timeStyle: 'medium' }) : '';
     const celda = (v: unknown) => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
     const filasCsv = [['ID', 'Bloque', 'Identidad ficticia', 'Pieza', 'Bando', 'Habitación', 'Estado', 'Ingreso', 'Finalización'],
@@ -239,7 +239,7 @@ export const POST = ruta(async (req, ctx) => {
         if (!r.length) throw new Aviso('INVALIDO', 400, 'Esa sanción ya no existe.');
         await anotar(yo.usuario, 'sanción quitada', {}, id); return json({ ok: true });
       }
-      const ids = [...new Set((Array.isArray(b.participantes) ? b.participantes : [b.participante]).map(Number))].slice(0, 32), motivo = typeof b.motivo === 'string' ? b.motivo.trim() : '';
+      const ids = [...new Set((Array.isArray(b.participantes) ? b.participantes : [b.participante]).map(Number))].slice(0, 33), motivo = typeof b.motivo === 'string' ? b.motivo.trim() : '';
       const efecto = b.efecto === undefined ? 'aviso' : String(b.efecto), porcentaje = efecto === 'descuento' || efecto === 'perdida' ? Number(b.porcentaje) : null, minutos = b.minutos === undefined || b.minutos === null ? null : Number(b.minutos);
       if (!motivo || motivo.length > 300) throw new Aviso('INVALIDO', 400, 'Explica la sanción, con 300 letras como máximo.');
       if (!['descuento', 'tienda', 'aviso', 'perdida'].includes(efecto)) throw new Aviso('INVALIDO', 400, 'Elige qué hace la sanción.');
@@ -264,6 +264,19 @@ export const POST = ruta(async (req, ctx) => {
     case 'desbloquear': {
       await sql`update tacoland.participantes set intentos = 0, bloqueos = 0, bloqueado_hasta = null where id = ${Number(b.participante)}`;
       await anotar(yo.usuario, 'acceso desbloqueado', {}, Number(b.participante));
+      return json({ ok: true });
+    }
+    case 'prueba': {
+      // Solo toca la cuenta de pruebas: ni el PIN ni el recorrido de nadie más se pueden cambiar desde aquí
+      const [p] = await sql`select id from tacoland.participantes where prueba`;
+      if (!p) throw new Aviso('INVALIDO', 404, 'No hay cuenta de pruebas.');
+      if (b.reiniciar) { await sql`select tacoland.excepcion(${p.id}, 'todo', ${yo.usuario}, 'cuenta de pruebas')`; return json({ ok: true }); }
+      const pin = String(b.pin ?? '').trim();
+      if (!/^\d{4}$/.test(pin)) throw new Aviso('INVALIDO', 400, 'El PIN lleva 4 números.');
+      const c = await cifrar(pin);
+      await sql`update tacoland.participantes set pin_salt = ${c.salt}, pin_hash = ${c.hash}, pin_provisional = false, intentos = 0, bloqueos = 0, bloqueado_hasta = null where id = ${p.id}`;
+      await sql`delete from tacoland.sesiones where participante_id = ${p.id}`;
+      await anotar(yo.usuario, 'PIN de la cuenta de pruebas cambiado', {}, p.id);
       return json({ ok: true });
     }
     case 'excepcion': {

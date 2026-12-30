@@ -32,7 +32,7 @@ try {
     }
   });
   await sql`insert into tacoland.perfiles (participante_id) select id from tacoland.participantes on conflict do nothing`;
-  const [{ n }] = await sql`select count(*)::int n from tacoland.participantes`;
+  const [{ n }] = await sql`select count(*)::int n from tacoland.participantes where not prueba`;
   console.log(`✓ ${n} participantes`);
 
   const u = process.env.ADMIN_USUARIO, k = process.env.ADMIN_CLAVE;
