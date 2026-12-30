@@ -1,5 +1,6 @@
 'use client';
 import { azar, brillantina, cana, estrella, hoja, koi, lienzo, lomos, nubecita, oro, palo, pez, rama, remolino, rizo, rombo, rosa, TAU, type Trazo } from '@/lib/dibujos';
+import { type Mundo, VIVOS } from '@/lib/vivos';
 import { type PointerEvent as PointerEventoReact, useEffect, useRef } from 'react';
 
 /** Fondo vivo del perfil: un cielo de terciopelo con profundidad. 0: rombos de arlequín y focos de teatro; 1: azulejos y estrellas sobre noche azul; 2: estrellas doradas entre nubes.
@@ -24,7 +25,7 @@ const E: Escenario[] = [
   { tono: ['#5a0c22', '#28040f', '#080104'], mancha: '#8d1836', luz: '255,90,110', giran: true, aire: 'petalos', chispa: '#e2546a', clase: 'telones' },
   { tono: ['#4f93ab', '#1c5069', '#0a2536'], mancha: '#e9b27c', luz: '255,214,160', giran: true, piezas: .7, aire: 'nada', chispa: '#ffe0b0', clase: 'azules entera' },
   { tono: ['#6b2f08', '#2a1004', '#0a0401'], mancha: '#d9730f', luz: '255,170,70', giran: true, aire: 'brasas', chispa: '#ffb04a', clase: 'espirales entera' },
-  { tono: ['#4a2380', '#1b0c33', '#050209'], mancha: '#7a45b8', luz: '190,130,255', rombos: ['rgba(150,90,230,.16)', 'rgba(230,185,90,.30)'], aire: 'palos', chispa: '#e9c46a', clase: 'telones moradas' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#f0cf80', clase: 'sola' },
   { tono: ['#4f8a45', '#1f4f2c', '#081a0e'], mancha: '#8a9a45', luz: '225,255,160', rombos: ['rgba(190,190,80,.26)', 'rgba(20,50,20,.35)'], aire: 'perlas', chispa: '#fff3e4', clase: 'terciopelo' },
   { tono: ['#fff3d6', '#e6c98f', '#8a5c2b'], mancha: '#b9843f', luz: '255,255,235', giran: true, piezas: .6, aire: 'nada', chispa: '#d9a441', clase: 'telones' },
   { tono: ['#20389f', '#0e1c6b', '#060a32'], mancha: '#2c55c4', luz: '255,226,130', piezas: 0, aire: 'burbujas', chispa: '#bfeaff', clase: 'sola' },
@@ -32,6 +33,17 @@ const E: Escenario[] = [
   { tono: ['#fdeedd', '#efcfe0', '#a9b8e8'], mancha: '#f3b9cf', luz: '255,250,225', giran: true, piezas: .7, aire: 'nada', chispa: '#9fd67c', clase: 'sola' },
   { tono: ['#f4d9cc', '#a9cfd0', '#2f7f8c'], mancha: '#f0b9a8', luz: '255,240,215', piezas: 0, aire: 'nada', chispa: '#fff6e6', clase: 'sola' },
   { tono: ['#c4cfcc', '#9db0b0', '#7d9496'], mancha: '#e39ab8', luz: '255,235,225', piezas: 0, aire: 'nada', chispa: '#ffd3e2', clase: 'sola' },
+  // Del 15 en adelante (y el 7) la escena completa vive en lib/vivos.ts; aquí solo cuenta el color de las chispas
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#8df0c8', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#fff0b8', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#f6cf7c', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#ffe39a', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#f2d694', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#7af0ff', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#ffd88a', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#ffd36a', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#f3d78d', clase: 'sola' },
+  { tono: ['#000', '#000', '#000'], mancha: '#000', luz: '0,0,0', piezas: 0, aire: 'nada', chispa: '#f7a08e', clase: 'sola' },
 ];
 type Nadador = { x: number; y: number; a: number; r: number; m: string; f: number };
 /** El corazón que mira: el ojo sigue al dedo y parpadea. */
@@ -49,15 +61,16 @@ export default function Escena({ fondo }: { fondo: number }) {
     const dedo = { x: innerWidth / 2, y: innerHeight * .32, vx: innerWidth / 2, vy: innerHeight * .32, t: -9999 };
     let ondas: { x: number; y: number; t: number; f: number }[] = [], chispas: { x: number; y: number; a: number; v: number; t: number; d: number }[] = [], fugaces: { x: number; y: number; a: number; t: number }[] = [];
     const cielo: { x: number; y: number; r: number; k: number; f: number; p: number; m: string; g: number }[] = [];
-    let cardumen: Nadador[] = [];
+    let cardumen: Nadador[] = [], propio: ReturnType<(typeof VIVOS)[number]['escena']> | null = null;
     const astral = E[fondo].aire === 'astros', aire = AIRE[E[fondo].aire];
     const quieto = () => medio.matches || !!document.querySelector('.quieto');
     const medir = () => {
       W = raiz.clientWidth; H = raiz.clientHeight; const d = Math.min(devicePixelRatio || 1, 2); c.width = W * d; c.height = H * d; x.setTransform(d, 0, 0, d, 0, 0);
+      if (VIVOS[fondo]) { propio = VIVOS[fondo].escena(W, H); pinta(performance.now(), true); return; }
       const r = azar(17 + fondo), { tono, mancha, rombos } = E[fondo], z = 40;
       s = { v: lienzo(W + z * 2, H + z * 2, (y) => { const g = y.createRadialGradient(W / 2 + z, H * .35, 0, W / 2 + z, H * .4, Math.max(W, H) * .8); g.addColorStop(0, tono[0]); g.addColorStop(.55, tono[1]); g.addColorStop(1, tono[2]); y.fillStyle = g; y.fillRect(0, 0, W + z * 2, H + z * 2);
         // El dibujo de los rombos queda apenas insinuado, como bordado en la tela
-        if (rombos) { const a = fondo === 8 ? 52 : fondo === 7 ? 58 : 44, b = a * 1.43; for (let j = -1; j * b < H + z * 3; j++) for (let i = -1; i * a < W + z * 3; i++) if (!((i + j) & 1)) { y.beginPath(); y.moveTo(i * a, (j - 1) * b); y.lineTo((i + 1) * a, j * b); y.lineTo(i * a, (j + 1) * b); y.lineTo((i - 1) * a, j * b); y.closePath(); if (j & 1) { y.fillStyle = rombos[0]; y.fill(); } y.strokeStyle = rombos[1]; y.lineWidth = 1; y.stroke(); if (fondo === 7 && (j & 1)) { y.save(); y.translate(i * a, j * b); palo(y, (((i * 7 + j * 3) % 4) + 4) % 4, 15); y.fillStyle = 'rgba(226,178,84,.26)'; y.fill(); y.restore(); } } }
+        if (rombos) { const a = fondo === 8 ? 52 : 44, b = a * 1.43; for (let j = -1; j * b < H + z * 3; j++) for (let i = -1; i * a < W + z * 3; i++) if (!((i + j) & 1)) { y.beginPath(); y.moveTo(i * a, (j - 1) * b); y.lineTo((i + 1) * a, j * b); y.lineTo(i * a, (j + 1) * b); y.lineTo((i - 1) * a, j * b); y.closePath(); if (j & 1) { y.fillStyle = rombos[0]; y.fill(); } y.strokeStyle = rombos[1]; y.lineWidth = 1; y.stroke(); } }
         if (fondo === 4) { const q = rosa(110, '#8d1f3d', '#470a1e', '#12020a', 5); for (let i = 0; i < Math.max(9, W * H / 32000); i++) { const l = 60 + r() * 130, px = r() * (W + z), py = r() * (H + z); y.save(); y.globalAlpha = .34; y.translate(px, py); y.rotate(r() * 6); y.drawImage(q, -l, -l, l * 2, l * 2); y.restore(); } }
         if (fondo === 6) { y.lineWidth = 3; for (let i = 0; i < 16; i++) { const px = r() * W, py = r() * H, l = 40 + r() * 150; for (let q = 8; q < l; q += 9) { y.strokeStyle = `rgba(255,150,50,${.05 + r() * .06})`; y.beginPath(); y.arc(px, py, q, 0, TAU); y.stroke(); } } }
         for (let i = 0; i < 260; i++) { y.globalAlpha = .035; y.fillStyle = r() > .5 ? mancha : '#000'; y.beginPath(); y.ellipse(r() * W, r() * H, 10 + r() * 90, 6 + r() * 40, r() * 3, 0, TAU); y.fill(); } }), g: estrella(90, 8, .1, 2.1), k: estrella(60, 4, .16), e: estrella(70, 8, .42) };
@@ -66,7 +79,6 @@ export default function Escena({ fondo }: { fondo: number }) {
       if (fondo === 1) Object.assign(s, { a: rombo(60, 85, '#2f6fc0', '#8fc0f2', '#12315f', 7, sello(26)), b: rombo(60, 85, '#163a78', '#4c82c8', '#08193a', 13, sello(26)), c: rombo(60, 85, '#efe0c4', '#fffdf2', '#c3a684', 23, sello(42)) });
       const figura = (k: number, l: number, color?: string) => (x: Trazo) => { x.save(); x.translate(60, 85); palo(x, k, l); x.fillStyle = color ?? oro(x, l); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 5; x.fill(); x.shadowBlur = 0; x.lineWidth = 2.5; x.strokeStyle = color ? '#e9bd6b' : '#5e3a0a'; x.stroke(); x.restore(); cantos(x, '#dba53c'); };
       if (fondo === 3) Object.assign(s, { a: rombo(60, 85, '#c5302b', '#f0705a', '#7c1614', 7, figura(2, 36)), b: rombo(60, 85, '#335a80', '#7da4c4', '#1b3450', 11, figura(3, 30)), c: rombo(60, 85, '#f3dfb4', '#fffaea', '#c9a469', 23, figura(0, 30, '#c5302b')) });
-      if (fondo === 7) Object.assign(s, { a: rombo(60, 85, '#6b3aa8', '#a679e0', '#2f1459', 7, figura(1, 34)), b: rombo(60, 85, '#1c1226', '#513a70', '#07040c', 11, figura(0, 32)), c: rombo(60, 85, '#8450c4', '#c19cf2', '#3d1c70', 23, figura(3, 32, '#140a1f')) });
       if (fondo === 8) Object.assign(s, { a: rombo(60, 85, '#2f6b3a', '#6fae62', '#143a1d', 7, figura(2, 36)), b: rombo(60, 85, '#8a1620', '#d24a50', '#47060d', 11, figura(0, 32)), c: rombo(60, 85, '#a9a64c', '#e3df92', '#5c5a1c', 23, figura(0, 30, '#9b1420')) });
       if (fondo === 4) Object.assign(s, { a: rosa(80, '#c23a55', '#6d1029', '#1c030b', 3), b: rosa(80, '#8d2340', '#3d0818', '#0d0206', 9), c: rosa(80, '#e0626f', '#9b1a30', '#3a0612', 15) });
       if (fondo === 5) Object.assign(s, { a: nubecita(90, '#cfe3e4', '#4d8ba6', 3), b: nubecita(90, '#f6dfbd', '#d9a878', 8), c: nubecita(90, '#8fbccb', '#1f5d79', 14) });
@@ -78,7 +90,7 @@ export default function Escena({ fondo }: { fondo: number }) {
       if (fondo === 13) Object.assign(s, { a: nubecita(260, '#fbf1df', '#e9b8a6', 3, '#b98b52', '#b98b52'), b: lomos(260, '#7fc0c0', '#1f6d7c', '#d8c48c', 8), c: nubecita(260, '#fdf6e8', '#ecd3b0', 19, '#b98b52', '#b98b52'), d: lomos(260, '#4f9fa8', '#14505f', '#9fd0cc', 14) });
       if (fondo === 14) Object.assign(s, { a: nubecita(260, '#fbf3e2', '#e6d8c0', 3, '#8a4a30', '#8a4a30'), b: lomos(260, '#ee8db0', '#c2356f', '#fbe3d6', 8), c: nubecita(260, '#fffaf0', '#efe2cc', 19, '#8a4a30', '#8a4a30'), d: lomos(260, '#d63a72', '#8f1040', '#f8c9c9', 14), z: rizo(150, '#d81f5a', '#8d0a2e', '#fbe0cf') });
       cardumen = fondo === 10 || fondo === 11 ? Array.from({ length: Math.round(Math.min(fondo === 10 ? 22 : 11, (fondo === 10 ? 11 : 6) + W * H / 90000)) }, (_, i) => { const px = r() * W, py = r() * H; return { x: px, y: py, a: Math.atan2(H * .33 - py, W / 2 - px), r: fondo === 10 ? 44 + (i % 4) * 16 + r() * 18 : 26 + r() * 20, m: fondo === 10 ? 'cbaba'[i % 5] : 'abc'[i % 3], f: r() * TAU }; }).sort((p, q) => p.r - q.r) : [];
-      if (rombos) s.o = rombo(60, 85, '#dfa73a', '#fff3c0', '#87550f', 31, fondo === 1 ? sello(44) : figura(fondo === 0 ? 2 : fondo === 7 ? 1 : 0, 34, '#8d1424'));
+      if (rombos) s.o = rombo(60, 85, '#dfa73a', '#fff3c0', '#87550f', 31, fondo === 1 ? sello(44) : figura(fondo === 0 ? 2 : 0, 34, '#8d1424'));
       const polvo = aire?.s() ?? [], varios = polvo.length || 1; polvo.forEach((c, i) => { s['p' + i] = c; });
       cielo.length = 0; const n = Math.round(Math.min(60, 22 + W * H / 26000) * (astral ? 1 : aire?.n ?? 0)), piezas = Math.round(Math.min(30, 15 + W * H / 60000) * (E[fondo].piezas ?? 1));
       for (let i = 0; i < n; i++) { const k = r(), grande = astral && i < 6; cielo.push({ x: r(), y: r(), r: aire ? aire.r[0] + k * (aire.r[1] - aire.r[0]) : grande ? 26 + r() * 30 : (4 + k * 13) * (fondo === 1 && k > .6 ? 1.15 : 1), k: .2 + k * .8, f: r() * TAU, p: grande ? 1 : 0, m: aire ? 'p' + (i % varios) : grande ? 'g' : fondo === 1 && k > .6 ? 'e' : 'k', g: 0 }); }
@@ -120,7 +132,7 @@ export default function Escena({ fondo }: { fondo: number }) {
       const q = quieto(); if (!q && t - dedo.t > 3500) { dedo.x = W * (.5 + .3 * Math.sin(t * .0004)); dedo.y = H * (.33 + .12 * Math.cos(t * .00053)); }
       dedo.vx += (dedo.x - dedo.vx) * .1; dedo.vy += (dedo.y - dedo.vy) * .1; ondas = ondas.filter((o) => t - o.t < 6000);
       if (!q && (auto -= dt) < 0) { auto = 8500; tocar(W * Math.random(), H * Math.random() * .6, .5); }
-      noche(t, q ? 0 : dt);
+      if (propio) { const m: Mundo = { t, dt: q ? 0 : dt, mx: (dedo.vx / W - .5) * 2, my: (dedo.vy / H - .5) * 2, dx: dedo.vx, dy: dedo.vy, toque: (px, py) => (ondas.length ? vuelta(px, py, t) : 0) }; x.save(); propio(x, m); x.restore(); } else noche(t, q ? 0 : dt);
       chispas = chispas.filter((k) => t - k.t < k.d); for (const k of chispas) { const u = (t - k.t) / k.d, d = k.v * (1 - (1 - u) ** 2); x.globalAlpha = 1 - u; x.fillStyle = E[fondo].chispa; x.beginPath(); x.arc(k.x + Math.cos(k.a) * d, k.y + Math.sin(k.a) * d + u * u * 60, 2.6 * (1 - u * .6), 0, TAU); x.fill(); } x.globalAlpha = 1;
       raiz.style.setProperty('--mx', ((dedo.vx / W - .5) * 2).toFixed(3)); raiz.style.setProperty('--my', ((dedo.vy / H - .5) * 2).toFixed(3));
       if (!q) pedir();

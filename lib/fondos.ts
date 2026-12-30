@@ -1,4 +1,4 @@
-// Los fondos vivos del perfil, en orden. «tapa» son los botones para cubrir y descubrir la escena; cada fondo lo hace a su manera (components/Tapa.tsx).
+// Los fondos vivos del perfil, en orden. «tapa» son los botones para cubrir y descubrir la escena; cada fondo lo hace a su manera (components/Tapa.tsx y lib/vivos.ts).
 export const FONDOS: { nombre: string; largo: string; tapa: [cubrir: string, descubrir: string] }[] = [
   { nombre: 'Rombos', largo: 'Rombos rojos y negros', tapa: ['Cerrar cortinas', 'Abrir cortinas'] },
   { nombre: 'Noche azul', largo: 'Noche azul con azulejos', tapa: ['Cubrir con azulejos', 'Quitar azulejos'] },
@@ -7,7 +7,7 @@ export const FONDOS: { nombre: string; largo: string; tapa: [cubrir: string, des
   { nombre: 'Rosas', largo: 'Rosas oscuras y telón rojo', tapa: ['Cubrir con rosas', 'Apartar rosas'] },
   { nombre: 'Nubes azules', largo: 'Nubes azules con oro', tapa: ['Cerrar el cielo', 'Abrir el cielo'] },
   { nombre: 'Espirales', largo: 'Espirales naranjas', tapa: ['Girar la espiral', 'Deshacer espiral'] },
-  { nombre: 'Naipes', largo: 'Naipes morados y dorados', tapa: ['Repartir naipes', 'Recoger naipes'] },
+  { nombre: 'Naipes', largo: 'Naipes morados y pan de oro', tapa: ['Repartir naipes', 'Recoger naipes'] },
   { nombre: 'Corazón', largo: 'Corazón con ojo y rombos verdes', tapa: ['Cerrar el corazón', 'Abrir el corazón'] },
   { nombre: 'Abanico', largo: 'Abanico y estrellas colgantes', tapa: ['Desplegar abanico', 'Cerrar abanico'] },
   { nombre: 'Peces', largo: 'Peces que siguen la luz', tapa: ['Llamar a los peces', 'Soltar a los peces'] },
@@ -15,4 +15,14 @@ export const FONDOS: { nombre: string; largo: string; tapa: [cubrir: string, des
   { nombre: 'Bambú', largo: 'Bosque de bambú pintado', tapa: ['Crecer el bambú', 'Apartar el bambú'] },
   { nombre: 'Nubes pastel', largo: 'Nubes crema, rosa y turquesa', tapa: ['Juntar nubes', 'Separar nubes'] },
   { nombre: 'Nubes rosas', largo: 'Nubes rosas con rizos', tapa: ['Hacer remolino', 'Deshacer remolino'] },
+  { nombre: 'Pavo real', largo: 'Faroles de jade y plumas de pavo real', tapa: ['Bajar las cuentas', 'Subir las cuentas'] },
+  { nombre: 'Mosaico', largo: 'Mosaico dorado con espirales', tapa: ['Armar el mosaico', 'Desarmar el mosaico'] },
+  { nombre: 'Tapiz', largo: 'Tapiz bordado de colores', tapa: ['Desenrollar la alfombra', 'Enrollar la alfombra'] },
+  { nombre: 'Arcos', largo: 'Arcos vino con cachemira', tapa: ['Levantar los arcos', 'Bajar los arcos'] },
+  { nombre: 'Esmeralda', largo: 'Esmeralda y oro', tapa: ['Juntar las columnas', 'Separar las columnas'] },
+  { nombre: 'Faroles', largo: 'Faroles de colores y luna', tapa: ['Acercar la luna', 'Alejar la luna'] },
+  { nombre: 'Luces doradas', largo: 'Luces doradas sobre el agua', tapa: ['Derramar el oro', 'Escurrir el oro'] },
+  { nombre: 'Dragón', largo: 'Linternas de papel y dragón', tapa: ['Llamar al dragón', 'Despedir al dragón'] },
+  { nombre: 'Olas doradas', largo: 'Olas azules con crestas de oro', tapa: ['Romper la ola', 'Retirar la ola'] },
+  { nombre: 'Kimono', largo: 'Kimono de flores y nubes', tapa: ['Cerrar el kimono', 'Abrir el kimono'] },
 ];
