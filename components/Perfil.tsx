@@ -32,6 +32,7 @@ const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const Aro = memo(({ marco, color }: { marco: number; color: number }) => <svg className="aro" viewBox="-190 -190 380 380" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dibujarMarco(marco, color) }} />);
 Aro.displayName = 'Aro';
 type Adorno = Partial<Pick<Datos, 'fondo' | 'marco' | 'color'>>;
+const Candado = () => <svg className="candado" viewBox="0 0 48 56" aria-hidden="true"><path d="M13 26V17a11 11 0 0 1 22 0v9" fill="none" stroke="#33060d" strokeWidth="12" strokeLinecap="round" /><path d="M13 26V17a11 11 0 0 1 22 0v9" fill="none" stroke="#ffe48a" strokeWidth="5" strokeLinecap="round" /><rect x="4" y="23" width="40" height="30" rx="8" fill="#e8ab35" stroke="#33060d" strokeWidth="4" /><path d="M8 29a4 4 0 0 1 4-3h24a4 4 0 0 1 4 3" fill="none" stroke="#fff0ae" strokeWidth="2.5" strokeLinecap="round" /><path d="M24 33a4.5 4.5 0 0 0-2.4 8.3L20.500 47h7l-1.100-5.700A4.500 4.500 0 0 0 24 33Z" fill="#33060d" /></svg>;
 type Compra = { tipo: 'marco' | 'fondo'; n: number };
 function Decorar({ p, elegir, ocupado, comprado }: { p: Datos; elegir: (c: Adorno) => void; ocupado: boolean; comprado: (c: Compra, x: Datos) => void }) {
   const [quiere, setQuiere] = useState<Compra | null>(null), solicitud = useRef(''), { ocupado: pagando, error, setError, hacer } = useAccion();
@@ -40,7 +41,7 @@ function Decorar({ p, elegir, ocupado, comprado }: { p: Datos; elegir: (c: Adorn
   // Si se corta la red, el mismo número de solicitud evita pagar dos veces
   const comprar = () => hacer(async () => { const c = quiere!; await pedir('/api/tienda', { producto: o!.id, unidades: 1, precio: o!.precio, solicitud: solicitud.current }); const x = await pedir<Datos>('/api/perfil'); setQuiere(null); comprado(c, x); });
   const grupo = (titulo: string, clase: string, k: keyof Adorno, nombres: readonly string[], dibujo: (i: number) => ReactNode) => <fieldset className={clase}><legend>{titulo}</legend><div>
-    {nombres.map((x, i) => <label key={x}><input type="radio" name={k} checked={p[k] === i} disabled={ocupado && k === 'fondo'} onChange={() => { if (mio(k, i)) elegir({ [k]: i }); else { solicitud.current = crypto.randomUUID(); setError(''); setQuiere({ tipo: k as Compra['tipo'], n: i }); } }} />{dibujo(i)}<span>{x}{!mio(k, i) && <em>{de(k, i) ? cifra(de(k, i).precio) : 'No disponible'}</em>}</span></label>)}</div></fieldset>;
+    {nombres.map((x, i) => <label key={x}><input type="radio" name={k} checked={p[k] === i} disabled={ocupado && k === 'fondo'} onChange={() => { if (mio(k, i)) elegir({ [k]: i }); else { solicitud.current = crypto.randomUUID(); setError(''); setQuiere({ tipo: k as Compra['tipo'], n: i }); } }} /><span className={mio(k, i) ? "dib" : "dib cerrado"}>{dibujo(i)}{!mio(k, i) && <Candado />}</span><span>{x}{!mio(k, i) && <span className="oculto"> (sin comprar)</span>}{!mio(k, i) && <em>{de(k, i) ? cifra(de(k, i).precio) : 'No disponible'}</em>}</span></label>)}</div></fieldset>;
   return <section className="pf-c decorar" id="decorar"><h3>Decora tu perfil</h3>
     {grupo('Marco de la foto', 'marcos', 'marco', MARCOS, (i) => <Aro marco={i} color={p.color} />)}
     {grupo('Color del marco', 'colores', 'color', COLORES.map((x) => x.nombre), (i) => <i style={{ background: `linear-gradient(135deg,${COLORES[i].c} 50%,${COLORES[i].b} 50%)`, borderColor: COLORES[i].d, outlineColor: COLORES[i].o }} />)}
@@ -53,7 +54,7 @@ function Decorar({ p, elegir, ocupado, comprado }: { p: Datos; elegir: (c: Adorn
 }
 /** Con «ver», la administración mira el perfil de otra persona: se ve igual, pero sin nada que editar. */
 export type Vista = { id: number; perfil: Datos; anterior?: () => void; siguiente?: () => void };
-export default function Perfil({ e, volver, ver }: { e: Estado; volver: () => void; ver?: Vista }) {
+export default function Perfil({ e, volver, ver, tienda }: { e: Estado; volver: () => void; ver?: Vista; tienda?: () => void }) {
   const { ocupado, error, hacer } = useAccion();
   const [p, setP] = useState<Datos | null>(ver?.perfil ?? null), [texto, setTexto] = useState(''), [nombre, setNombre] = useState(''), [edad, setEdad] = useState(''), [listo, setListo] = useState('');
   const archivo = useRef<HTMLInputElement>(null), abre = useRef<HTMLButtonElement>(null), cierra = useRef<HTMLButtonElement>(null);
@@ -99,7 +100,7 @@ export default function Perfil({ e, volver, ver }: { e: Estado; volver: () => vo
         {cambioDatos && <button className="pf-b" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar datos'}</button>}</form>}
       <div className="pf-lado">
         <section className="pf-c pieza">{e.pieza ? <Simbolo simbolo={e.pieza.simbolo} bando={e.pieza.bando} /> : null}<div><h3>Pieza</h3><p>{e.pieza ? <><b>{e.pieza.nombre}</b><br />Piezas {e.pieza.bando}</> : FALTA}</p></div></section>
-        <section className="pf-c dinero"><h3>Dinero disponible</h3><p>{p ? cifra(p.dinero) : '…'}</p></section>
+        <section className="pf-c dinero"><h3>Dinero disponible</h3><p>{p ? cifra(p.dinero) : '…'}</p>{tienda && <button className="pf-b" onClick={() => { if (!(cambio || cambioDatos) || confirm('Tienes cambios sin guardar. ¿Salir de todos modos?')) tienda(); }}>Ir a la tienda</button>}</section>
         <section className="pf-c deuda"><h3>Deuda</h3><p>{p ? cifra(p.deuda) : '…'}</p></section></div>
       {ver ? <section className="pf-c historia"><h3>Historia</h3><p className="relato">{p?.historia || 'Todavía no escribe su historia.'}</p></section> : <form className="pf-c historia" onSubmit={(ev) => { ev.preventDefault(); guardar({ historia: texto }, 'Historia guardada.'); }}>
         <label htmlFor="historia">Mi historia</label><textarea id="historia" value={texto} disabled={!p} maxLength={LIMITE} rows={8} onChange={(ev) => { setTexto(ev.target.value); setListo(''); }} placeholder="Escribe aquí tu historia" aria-describedby="cuenta" />

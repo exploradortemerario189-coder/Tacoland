@@ -252,7 +252,7 @@ function Credencial({ e, salir }: P) {
   const [vista, setVista] = useState<'' | 'perfil' | 'tienda'>('');
   useLayoutEffect(() => { scrollTo(0, 0); }, [vista]);
   const p = e.pieza!, f = (x: string) => new Date(x).toLocaleString('es-GT', { dateStyle: 'long', timeStyle: 'short' });
-  if (vista === 'perfil') return <Perfil e={e} volver={() => setVista('')} />;
+  if (vista === 'perfil') return <Perfil e={e} volver={() => setVista('')} tienda={() => setVista('tienda')} />;
   if (vista === 'tienda') return <Tienda volver={() => setVista('')} />;
   return <main className="escena" style={{ paddingTop: 68 }}><div className="telon" />
     <article className="credencial sube"><Abanico className="abanico" /><p className="marca">TACOLAND</p><p className="sub">ESTA ES TU NUEVA IDENTIDAD</p><Nombre retraso={.3}>{e.identidad!.nombre}</Nombre>
