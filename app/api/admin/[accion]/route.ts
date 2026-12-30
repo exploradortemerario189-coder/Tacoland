@@ -4,7 +4,8 @@ import { bd } from '@/lib/bd';
 import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCookie, revisarIp, ruta } from '@/lib/http';
 import { huella, nuevoToken, verificar } from '@/lib/cripto.mjs';
 import { combinar, MENSAJES } from '@/lib/mensajes';
-import { imagenMascara, leerDatos, leerFoto, leerHistoria, respuestaFoto } from '@/lib/perfil';
+import { estadoDe } from '@/lib/estado';
+import { imagenMascara, leerDatos, leerFoto, leerHistoria, perfilDe, respuestaFoto } from '@/lib/perfil';
 export const dynamic = 'force-dynamic';
 
 const filas = () => bd()`
@@ -61,6 +62,12 @@ export const GET = ruta(async (req, ctx) => {
     const [c] = await sql`select mime, datos from tacoland.imagenes_carta where tipo_id = ${req.nextUrl.searchParams.get('id') ?? ''}`;
     if (!c) throw new Aviso('CARTA_INVALIDA', 404);
     return new Response(new Uint8Array(c.datos), { headers: { 'Content-Type': c.mime, 'Cache-Control': 'private, max-age=3600' } });
+  }
+  if (accion === 'perfil') {
+    const id = Number(req.nextUrl.searchParams.get('id')) || 0;
+    if (!(await sql`select 1 from tacoland.participantes where id = ${id}`).length) throw new Aviso('INVALIDO', 404, 'Ese participante no existe.');
+    const [estado, perfil] = await Promise.all([estadoDe(id), perfilDe(id)]);
+    return json({ estado, perfil });
   }
   if (accion === 'mascara') return imagenMascara(Number(req.nextUrl.searchParams.get('id')) || 0);
   if (accion === 'foto') return respuestaFoto((await sql`select foto, foto_mime from tacoland.perfiles where participante_id = ${Number(req.nextUrl.searchParams.get('id')) || 0}`)[0]);

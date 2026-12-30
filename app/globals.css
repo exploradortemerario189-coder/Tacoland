@@ -294,3 +294,6 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 .viva.circo .izq{top:52px}.viva.azules.entera .izq{width:124%;left:-12%}@media(orientation:landscape){.viva.circo .izq{top:0}.viva.circo::before{display:none}}.viva.sola i{display:none}body{overflow-x:clip}
 .pf.f10{--ac:#14236e;--ac2:#2a62b4}.pf.f11{--ac:#0b3f8a;--ac2:#137aa8}.pf.f12{--ac:#1d5530;--ac2:#4a7d30}.pf.f13{--ac:#1b515d;--ac2:#a85c4e}.pf.f14{--ac:#83103a;--ac2:#c0386a}
 .cortinaje canvas{position:absolute;inset:0;width:100%;height:100%}
+/* La administración mirando un perfil */
+.pf-otros{display:flex;gap:10px;justify-self:start}.pf-otros .pf-b{box-shadow:0 0 0 2px #fbf4e4,0 6px 18px rgba(20,4,8,.35)}.pf .relato{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:1.5}
+@media(min-width:370px){.pf-otros{position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(max(18px,env(safe-area-inset-top)) + 4px)}}@media(max-width:520px){.pf-otros{gap:7px}.pf-otros .pf-b{padding:8px 11px;font-size:15px;min-height:44px}}

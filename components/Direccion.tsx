@@ -1,14 +1,16 @@
 'use client';
 import { FONDOS } from '@/lib/fondos';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { pedir } from './Espectaculo';
-import { prepararFoto } from './Perfil';
+import { Tintas } from './Arte';
+import Perfil, { prepararFoto } from './Perfil';
 
 const hora = (d: string | null) => (d ? new Date(d).toLocaleString('es-GT', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const ETAPAS: Record<string, string> = { invitacion: 'Invitación', escenario: 'Escenario', pieza: 'Eligiendo pieza', significado: 'Pieza revelada', identidad: 'Identidad revelada', habitacion: 'Eligiendo habitación', final: 'Credencial final' };
 const TABS = ['Resumen', 'Participantes', 'Perfiles', 'Piezas', 'Identidades', 'Habitaciones', 'Configuración', 'Historial'] as const;
 type Enviar = (accion: string, cuerpo: any, ok?: string) => Promise<boolean>;
 
+type Ver = (id: number) => void;
 export default function Direccion() {
   const [d, setD] = useState<any>(null), [dentro, setDentro] = useState<boolean | null>(null), [tab, setTab] = useState<(typeof TABS)[number]>('Resumen');
   const [msj, setMsj] = useState<{ t: string; mal?: boolean } | null>(null);
@@ -20,16 +22,21 @@ export default function Direccion() {
   const enviar: Enviar = async (accion, cuerpo, ok = 'Guardado.') => {
     try { await pedir(`/api/admin/${accion}`, cuerpo); setMsj({ t: ok }); await cargar(); return true; } catch (e: any) { setMsj({ t: e.message, mal: true }); if (e.codigo === 'SIN_SESION') setDentro(false); return false; }
   };
+  // El panel queda escondido mientras se mira un perfil: así no se pierde lo que estaba a medio escribir ni el lugar de la lista
+  const [mirando, setMirando] = useState<any>(null), lugar = useRef(0), abierto = !!mirando;
+  useLayoutEffect(() => { scrollTo(0, abierto ? 0 : lugar.current); }, [abierto, mirando?.id]);
+  const ver: Ver = async (id) => { if (!mirando) lugar.current = scrollY; try { setMirando({ id, ...(await pedir<any>(`/api/admin/perfil?id=${id}`)) }); setMsj(null); } catch (e: any) { setMirando(null); setMsj({ t: e.message, mal: true }); if (e.codigo === 'SIN_SESION') setDentro(false); } };
   if (dentro === null) return <div className="dir entrada"><p>{msj?.t ?? 'Cargando…'}</p></div>;
   if (!dentro || !d) return <Entrada listo={() => { setMsj(null); cargar(); }} />;
-  return <div className="dir">
+  const lista: number[] = d.participantes.map((p: any) => p.id), i = mirando ? lista.indexOf(mirando.id) : -1;
+  return <>{mirando && <><Tintas /><Perfil key={mirando.id} e={mirando.estado} volver={() => setMirando(null)} ver={{ id: mirando.id, perfil: mirando.perfil, anterior: i > 0 ? () => ver(lista[i - 1]) : undefined, siguiente: i < lista.length - 1 ? () => ver(lista[i + 1]) : undefined }} /></>}<div className="dir" style={mirando ? { display: 'none' } : undefined}>
     <header><h1>Dirección de Tacoland</h1><div className="fila"><a className="btn" href="/api/admin/exportar">Exportar CSV</a><button className="btn" onClick={async () => { await enviar('salir', {}); setDentro(false); }}>Salir</button></div></header>
     <nav aria-label="Secciones">{TABS.map((t) => <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setMsj(null); }}>{t}</button>)}</nav>
     <main>
       {msj && <p role="status" className={msj.mal ? 'mal' : 'bien'}>{msj.t}</p>}
-      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} />}{tab === 'Perfiles' && <Perfiles d={d} enviar={enviar} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
+      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} ver={ver} />}{tab === 'Perfiles' && <Perfiles d={d} enviar={enviar} ver={ver} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
       {tab === 'Habitaciones' && <Habitaciones d={d} />}{tab === 'Configuración' && <Configuracion d={d} enviar={enviar} />}{tab === 'Historial' && <Historial d={d} />}
-    </main></div>;
+    </main></div></>;
 }
 function Entrada({ listo }: { listo: () => void }) {
   const [u, setU] = useState(''), [k, setK] = useState(''), [err, setErr] = useState('');
@@ -48,26 +55,30 @@ function Tabla({ filas, accion }: { filas: any[]; accion?: (p: any) => React.Rea
   return <div className="tabla"><table><thead><tr>{['ID', 'Bloque', 'Identidad ficticia', 'Pieza', 'Habitación', 'Estado', 'Ingreso', 'Finalización', ...(accion ? ['Acciones'] : [])].map((h) => <th key={h}>{h}</th>)}</tr></thead>
     <tbody>{filas.map((p) => <tr key={p.id}><td>{p.codigo}</td><td>{p.bloque}</td><td>{p.identidad ?? '—'}</td><td>{p.pieza ? `${p.pieza} (${p.bando})` : '—'}</td><td>{p.habitacion ?? '—'}</td><td>{p.estado === 'En proceso' ? `En proceso: ${ETAPAS[p.etapa]}` : p.estado}{p.bloqueado && ' · acceso bloqueado'}</td><td>{hora(p.primer_ingreso)}</td><td>{hora(p.finalizado_en)}</td>{accion && <td>{accion(p)}</td>}</tr>)}</tbody></table></div>;
 }
-function Participantes({ d, enviar }: { d: any; enviar: Enviar }) {
+function Participantes({ d, enviar, ver }: { d: any; enviar: Enviar; ver: Ver }) {
   const [b, setB] = useState(''), [e, setE] = useState(''), [quien, setQuien] = useState<any>(null);
   const F: Record<string, (p: any) => boolean> = { '': () => true, sin: (p) => !p.primer_ingreso, dentro: (p) => p.primer_ingreso && !p.finalizado_en, pieza: (p) => !!p.pieza, identidad: (p) => !!p.identidad, habitacion: (p) => !!p.habitacion, final: (p) => !!p.finalizado_en };
   const filas = d.participantes.filter((p: any) => (!b || p.bloque === b) && F[e](p));
   return <><section className="fila"><label style={{ width: 170 }}>Bloque<select value={b} onChange={(x) => setB(x.target.value)}><option value="">Todos</option>{['A', 'B', 'C', 'D'].map((x) => <option key={x}>{x}</option>)}</select></label>
     <label style={{ width: 250 }}>Progreso<select value={e} onChange={(x) => setE(x.target.value)}><option value="">Todos</option><option value="sin">No ha ingresado</option><option value="dentro">En proceso</option><option value="pieza">Ya tiene pieza</option><option value="identidad">Ya tiene identidad</option><option value="habitacion">Ya tiene habitación</option><option value="final">Completó la experiencia</option></select></label><span>{filas.length} de 32</span></section>
     {quien && <Excepcion p={quien} cerrar={() => setQuien(null)} enviar={enviar} />}
-    <Tabla filas={filas} accion={(p) => <div className="fila" style={{ flexWrap: 'nowrap' }}>{p.bloqueado && <button className="btn claro" onClick={() => enviar('desbloquear', { participante: p.id }, `${p.codigo} puede volver a intentar.`)}>Desbloquear</button>}<button className="btn claro" onClick={() => { setQuien(p); scrollTo({ top: 0 }); }}>Excepción</button></div>} /></>;
+    <Tabla filas={filas} accion={(p) => <div className="fila" style={{ flexWrap: 'nowrap' }}><button className="btn claro" onClick={() => ver(p.id)}>Ver perfil</button>{p.bloqueado && <button className="btn claro" onClick={() => enviar('desbloquear', { participante: p.id }, `${p.codigo} puede volver a intentar.`)}>Desbloquear</button>}<button className="btn claro" onClick={() => { setQuien(p); scrollTo({ top: 0 }); }}>Excepción</button></div>} /></>;
 }
-function Perfiles({ d, enviar }: { d: any; enviar: Enviar }) {
+const plano = (t: unknown) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f-]/g, '').toLowerCase();
+function Perfiles({ d, enviar, ver }: { d: any; enviar: Enviar; ver: Ver }) {
+  const [busca, setBusca] = useState(''), sale = (p: any) => [p.codigo, p.identidad, p.minecraft, d.perfiles.find((y: any) => y.participante_id === p.id)?.nombre].some((t) => plano(t).includes(plano(busca.trim())));
+  const hay = d.participantes.filter(sale).length;
   return <><p className="nota">Cada quien ve solo su propio perfil, al terminar el recorrido, y ahí puede cambiar su nombre, su edad, su foto, su historia, su fondo y el marco de la foto. Todo lo demás solo se cambia aquí. El género es el que cada quien indicó al recibir su identidad. Reiniciar el espectáculo no borra los perfiles, el dinero ni las sanciones, y la exportación CSV no los incluye.</p>
-    <section className="pz-grid">{d.participantes.map((p: any) => <PerfilAdmin key={p.id} p={p} sanciones={d.sanciones.filter((y: any) => y.participante_id === p.id)} x={d.perfiles.find((y: any) => y.participante_id === p.id) ?? { nombre: null, edad: null, historia: '', foto: null, deuda: 0, dinero: 0, fondo: 0 }} enviar={enviar} />)}</section></>;
+    <label>Buscar por ID, identidad, nombre real o nombre de Minecraft<input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Por ejemplo: Titan" autoComplete="off" /></label>{!hay && <p className="nota">Nadie coincide con esa búsqueda.</p>}
+    <section className="pz-grid">{d.participantes.map((p: any) => <PerfilAdmin key={p.id} oculto={!sale(p)} ver={ver} p={p} sanciones={d.sanciones.filter((y: any) => y.participante_id === p.id)} x={d.perfiles.find((y: any) => y.participante_id === p.id) ?? { nombre: null, edad: null, historia: '', foto: null, deuda: 0, dinero: 0, fondo: 0 }} enviar={enviar} />)}</section></>;
 }
-function PerfilAdmin({ p, x, sanciones, enviar }: { p: any; x: any; sanciones: any[]; enviar: Enviar }) {
+function PerfilAdmin({ p, x, sanciones, enviar, ver, oculto }: { p: any; x: any; sanciones: any[]; enviar: Enviar; ver: Ver; oculto: boolean }) {
   // Solo se guarda lo que se tocó aquí, para no pisar una historia que el participante cambie al mismo tiempo
   const [f, setF] = useState<Record<string, string>>({}), [malo, setMalo] = useState(''), [nueva, setNueva] = useState('');
   const v = (k: string) => f[k] ?? String(x[k] ?? ''), s = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
-  return <form className="pz-card" onSubmit={async (e) => { e.preventDefault(); if (await enviar('perfil', { participante: p.id, ...f }, `Perfil de ${p.codigo} guardado.`)) setF({}); }}>
+  return <form className="pz-card" style={oculto ? { display: 'none' } : undefined} onSubmit={async (e) => { e.preventDefault(); if (await enviar('perfil', { participante: p.id, ...f }, `Perfil de ${p.codigo} guardado.`)) setF({}); }}>
     <div className="cab cara">{x.foto ? <img src={`/api/admin/foto?id=${p.id}&v=${x.foto}`} alt={`Foto de ${p.codigo}`} loading="lazy" /> : <div className="sinfoto">Sin foto</div>}<div><h3>{p.codigo}</h3><p>{p.identidad ?? 'Sin identidad todavía'}</p><p>{p.pieza ? `${p.pieza} (${p.bando})` : 'Sin pieza todavía'}</p><p>{p.habitacion ? `Habitación ${p.habitacion}` : 'Sin habitación todavía'}</p><p>{p.minecraft ? `Minecraft: ${p.minecraft}` : 'Aún no entra a Minecraft'}</p><p>{p.genero === 'hombre' ? 'Hombre' : p.genero === 'mujer' ? 'Mujer' : 'Sin género todavía'}</p>{p.identidad && <img className="masc" src={`/api/admin/mascara?id=${p.id}&v=${encodeURIComponent(p.identidad)}`} alt={`Máscara de ${p.identidad}`} loading="lazy" />}
-      <div className="fila"><label className="btn claro subir">{x.foto ? 'Cambiar foto' : 'Subir foto'}<input type="file" accept="image/*" onChange={async (e) => { const a = e.target.files?.[0]; e.target.value = ''; if (!a) return; setMalo(''); try { await enviar('perfil', { participante: p.id, foto: await prepararFoto(a) }, `Foto de ${p.codigo} guardada.`); } catch (er: any) { setMalo(er.message); } }} /></label>{x.foto && <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Quitar la foto de ${p.codigo}?`)) enviar('perfil', { participante: p.id, foto: null }, `Foto de ${p.codigo} quitada.`); }}>Quitar</button>}{p.minecraft && <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Desvincular ${p.codigo} de ${p.minecraft}? El juego volverá a pedirle su ID y PIN.`)) enviar('desvincular', { participante: p.id }, `${p.codigo} desvinculado de Minecraft.`); }}>Desvincular de Minecraft</button>}</div></div></div>
+      <div className="fila"><button type="button" className="btn" onClick={() => ver(p.id)}>Ver perfil</button><label className="btn claro subir">{x.foto ? 'Cambiar foto' : 'Subir foto'}<input type="file" accept="image/*" onChange={async (e) => { const a = e.target.files?.[0]; e.target.value = ''; if (!a) return; setMalo(''); try { await enviar('perfil', { participante: p.id, foto: await prepararFoto(a) }, `Foto de ${p.codigo} guardada.`); } catch (er: any) { setMalo(er.message); } }} /></label>{x.foto && <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Quitar la foto de ${p.codigo}?`)) enviar('perfil', { participante: p.id, foto: null }, `Foto de ${p.codigo} quitada.`); }}>Quitar</button>}{p.minecraft && <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Desvincular ${p.codigo} de ${p.minecraft}? El juego volverá a pedirle su ID y PIN.`)) enviar('desvincular', { participante: p.id }, `${p.codigo} desvinculado de Minecraft.`); }}>Desvincular de Minecraft</button>}</div></div></div>
     {malo && <p className="mal">{malo}</p>}<label>Nombre real<input value={v('nombre')} onChange={s('nombre')} maxLength={80} autoComplete="off" /></label><label>Edad<input type="number" min={1} max={120} value={v('edad')} onChange={s('edad')} /></label><label>Deuda<input type="number" min={0} step={1} value={v('deuda')} onChange={s('deuda')} /></label><label>Dinero disponible<input type="number" min={0} step={1} value={v('dinero')} onChange={s('dinero')} /></label><label>Fondo<select value={v('fondo')} onChange={s('fondo')}>{FONDOS.map((y, i) => <option key={i} value={i}>{y.largo}</option>)}</select></label><label>Historia<textarea value={v('historia')} onChange={s('historia')} maxLength={2000} /></label>
     <button className="btn" style={{ justifySelf: 'start' }} disabled={!Object.keys(f).length}>Guardar</button>
     <div className="sanc"><b>Sanciones</b>{sanciones.map((y) => <p key={y.id}>{y.motivo} <button type="button" className="btn claro" onClick={() => { if (confirm(`¿Quitar esta sanción de ${p.codigo}?`)) enviar('sancion', { participante: p.id, quitar: y.id }, `Sanción de ${p.codigo} quitada.`); }}>Quitar</button></p>)}
