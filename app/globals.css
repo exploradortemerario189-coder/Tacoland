@@ -207,7 +207,8 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 .viva .izq{left:-2%;background-position:0 0;transform-origin:0 50%;translate:calc(var(--mx)*-7px) calc(var(--my)*-5px)}.viva .der{right:-2%;background-position:100% 0;transform-origin:100% 50%;translate:calc(var(--mx)*-7px) calc(var(--my)*-5px)}
 .viva.telones i{background-image:url(/fondos/telon-v.webp)}.viva.nubes i{background-image:url(/fondos/nubes-v.webp)}
 @keyframes abrir{from{transform:scaleX(4.6)}to{transform:none}}
-.viva i{animation:abrir 2.6s cubic-bezier(.3,.05,.15,1) .15s backwards,nube 11s ease-in-out 2.8s infinite alternate}.viva .der{animation-duration:2.6s,14s}
+.viva.telones i{animation:nube 11s ease-in-out infinite alternate}.viva.telones .der{animation-duration:14s}
+.viva.nubes i{animation:abrir 2.6s cubic-bezier(.3,.05,.15,1) .15s backwards,nube 11s ease-in-out 2.8s infinite alternate}.viva.nubes .der{animation-duration:2.6s,14s}
 @keyframes nube{from{transform:none}to{transform:scale(1.09,1.05)}}
 @media(orientation:landscape){.viva.telones i{background-image:url(/fondos/telon-h.webp)}.viva.nubes i{background-image:url(/fondos/nubes-h.webp)}}
 .pf header{display:flex;align-items:center;gap:14px;background:#fbf4e4;border-radius:999px;padding:6px 22px 6px 6px;justify-self:start;box-shadow:0 6px 18px rgba(20,4,8,.35)}
@@ -240,3 +241,14 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 @media(max-width:520px){.pf header{gap:10px;padding:4px 14px 4px 4px}.pf h1{font-size:19px}.pf header .pf-b{min-height:44px;padding:8px 14px;font-size:16px}}
 .pf-c.mascara{background:radial-gradient(circle at 50% 55%,#efdfba,#c6a872)}
 @media(max-width:759px){.pf-datos{display:contents}.pf-datos div:first-child,.pf-datos .pf-b{grid-column:1/-1;order:-1}.pf-c.mascara{grid-row:span 2}}
+/* Telón que cubre el perfil: dos paños que se pliegan hacia los lados */
+.cortinaje{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:14;overflow:hidden;pointer-events:none;visibility:hidden;transition:visibility 0s 2s}.cortinaje.cerrado{pointer-events:auto;visibility:visible;cursor:pointer;transition-delay:0s}
+.cortinaje i{position:absolute;top:0;bottom:0;width:51.5%;transform:scaleX(0);transition:transform 1.9s cubic-bezier(.62,.02,.22,1);filter:drop-shadow(0 0 22px rgba(0,0,0,.75));background:
+  linear-gradient(180deg,rgba(0,0,0,.5),transparent 22%,transparent 70%,rgba(0,0,0,.45)),
+  linear-gradient(0deg,transparent 34px,#6b4210 34px,#f3d78d 38px,#c08a2d 46px,#6b4210 50px,transparent 50px),
+  repeating-linear-gradient(90deg,#8f5f18 0 2px,#f0cf80 2px 5px,#c18e33 5px 7px) 0 100%/100% 34px no-repeat,
+  repeating-linear-gradient(90deg,#25040a 0,#5c0c17 9px,#a81c2b 23px,#d6384377 27px,#97182688 33px,#6a0f1b 42px,#3a0710 54px,#7d1220 63px,#b3212f 72px,#6e0f1b 82px,#25040a 92px),#7d1220}
+.cortinaje i:first-child{left:0;transform-origin:0 50%;border-right:7px solid #d9a441}.cortinaje i:nth-child(2){right:0;transform-origin:100% 50%;border-left:7px solid #d9a441}
+.cortinaje.cerrado i{transform:none}
+.cortinaje .pf-b{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);min-height:58px;padding:14px 30px;font-size:20px;white-space:nowrap;background:linear-gradient(180deg,#fff1c4,#d9a441);color:#3a0710;box-shadow:0 0 0 3px #6b4210,0 14px 30px rgba(0,0,0,.6);opacity:0;transition:opacity .3s}.cortinaje.cerrado .pf-b{opacity:1;transition:opacity .5s 1.5s}
+@media(prefers-reduced-motion:reduce){.cortinaje i,.cortinaje,.cortinaje .pf-b,.cortinaje.cerrado .pf-b{transition-duration:.01ms;transition-delay:0s}.viva i{animation:none!important}}

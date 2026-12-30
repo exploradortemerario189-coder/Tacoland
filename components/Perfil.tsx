@@ -26,20 +26,24 @@ const FALTA = 'Sin registrar';
 export default function Perfil({ e, volver }: { e: Estado; volver: () => void }) {
   const { ocupado, error, hacer } = useAccion();
   const [p, setP] = useState<Datos | null>(null), [texto, setTexto] = useState(''), [nombre, setNombre] = useState(''), [edad, setEdad] = useState(''), [listo, setListo] = useState('');
-  const archivo = useRef<HTMLInputElement>(null);
+  const archivo = useRef<HTMLInputElement>(null), abre = useRef<HTMLButtonElement>(null), cierra = useRef<HTMLButtonElement>(null);
+  // Los fondos de rombos y de noche azul tienen telón: empieza cerrado, se abre solo y luego se cierra y abre a gusto
+  const [cerrado, setCerrado] = useState(true), telon = !!p && p.fondo !== 2;
+  useEffect(() => { if (!telon) return; const t = setTimeout(() => setCerrado(false), 700); return () => clearTimeout(t); }, [telon]);
+  const mover = (c: boolean) => { setCerrado(c); if (c) scrollTo({ top: 0 }); setTimeout(() => (c ? abre : cierra).current?.focus({ preventScroll: true }), 60); };
   const datos = (x: Datos) => { setNombre(x.nombre ?? ''); setEdad(String(x.edad ?? '')); };
   useEffect(() => { hacer(async () => { const x = await pedir<Datos>('/api/perfil'); setP(x); setTexto(x.historia); datos(x); }); }, [hacer]);
   const guardar = (c: object, ok: string) => { setListo(''); hacer(async () => { const x = await pedir<Datos>('/api/perfil', c); setP(x); if ('historia' in c) setTexto(x.historia); if ('nombre' in c) datos(x); setListo(ok); }); };
   const cambio = !!p && texto.trim() !== p.historia, cambioDatos = !!p && (nombre.trim() !== (p.nombre ?? '') || edad !== String(p.edad ?? ''));
   const salir = () => { if (!(cambio || cambioDatos) || confirm('Tienes cambios sin guardar. ¿Salir de todos modos?')) volver(); };
   const v = (x: string | number | null | undefined) => (p ? x ?? FALTA : '…');
-  return <main className={`pf f${p?.fondo ?? 0}`}>{p && <Escena fondo={p.fondo} />}
+  return <><main className={`pf f${p?.fondo ?? 0}`} inert={telon && cerrado}>{p && <Escena fondo={p.fondo} />}
     <header><button className="pf-b" onClick={salir}>Volver</button><h1>Mi perfil</h1></header>
     <section className="pf-hero">
       <figure>{p?.foto ? <img src={`/api/perfil/foto?v=${p.foto}`} alt="Tu foto de perfil" /> : <span>Aún sin foto</span>}</figure>
       <div className="placa"><p>Identidad</p><h2>{e.identidad?.nombre ?? 'Aún sin identidad'}</h2><p className="id">ID <b className="codigo">{e.codigo}</b></p></div>
       <input ref={archivo} type="file" accept="image/*" hidden onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return; setListo(''); hacer(async () => { setP(await pedir('/api/perfil', { foto: await prepararFoto(f) })); setListo('Foto guardada.'); }); }} />
-      <div className="fila"><button className="pf-b claro" disabled={!p || ocupado} onClick={() => archivo.current?.click()}>{p?.foto ? 'Cambiar foto' : 'Poner una foto'}</button>{p?.foto && <button className="pf-b borde" disabled={ocupado} onClick={() => guardar({ foto: null }, 'Foto quitada.')}>Quitar foto</button>}</div></section>
+      <div className="fila"><button className="pf-b claro" disabled={!p || ocupado} onClick={() => archivo.current?.click()}>{p?.foto ? 'Cambiar foto' : 'Poner una foto'}</button>{p?.foto && <button className="pf-b borde" disabled={ocupado} onClick={() => guardar({ foto: null }, 'Foto quitada.')}>Quitar foto</button>}{telon && <button ref={cierra} className="pf-b borde" onClick={() => mover(true)}>Cerrar cortinas</button>}</div></section>
     {(error || listo) && <div className="pf-aviso">{listo && <p role="status">{listo}</p>}<Aviso>{error}</Aviso></div>}
     <div className="pf-cuerpo">
       <section className="pf-c mascara"><h3>Mi máscara</h3>{p && (p.mascara ? <img src={`/api/perfil/mascara?v=${encodeURIComponent(e.identidad?.nombre ?? '')}`} alt={`Máscara de ${e.identidad?.nombre}`} /> : <p>Aparecerá cuando recibas tu identidad.</p>)}</section>
@@ -58,5 +62,6 @@ export default function Perfil({ e, volver }: { e: Estado; volver: () => void })
       <section className="pf-c sanciones"><h3>Sanciones</h3>{!p ? <p>…</p> : p.sanciones.length ? <ul>{p.sanciones.map((s) => <li key={s.id}>{s.motivo}<small>{new Date(s.creada_en).toLocaleDateString('es-GT', { day: 'numeric', month: 'long', year: 'numeric' })}</small></li>)}</ul> : <p>No tienes sanciones.</p>}</section>
     </div>
     <p className="pf-nota">Solo tú y la administración pueden ver este perfil. Puedes cambiar tu foto, tu nombre, tu edad y tu historia; si otro dato no es correcto, avisa a la administración.</p>
-  </main>;
+  </main>
+    {telon && <div className={`cortinaje${cerrado ? ' cerrado' : ''}`} inert={!cerrado} onClick={() => mover(false)}><i /><i /><button ref={abre} className="pf-b" onClick={(ev) => { ev.stopPropagation(); mover(false); }}>Abrir cortinas</button></div>}</>;
 }
