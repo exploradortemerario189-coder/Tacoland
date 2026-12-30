@@ -7,7 +7,6 @@ import Icono from './Icono';
 import { agrupar, coincide } from './Tienda';
 
 const cifra = (v: number) => v.toLocaleString('es-GT');
-const rangos = (l: number[]) => { const r: string[] = []; for (let i = 0; i < l.length; ) { let j = i; while (l[j + 1] === l[j] + 1) j++; r.push(j > i ? `${l[i]}-${l[j]}` : `${l[i]}`); i = j + 1; } return r.join(', '); };
 const reloj = (seg: number) => { const m = Math.max(1, Math.ceil(seg / 60)), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
 export default function TiendaAdmin({ d, enviar }: { d: any; enviar: Enviar }) {
   const e = d.economia;
@@ -43,18 +42,9 @@ function Precio({ ids, precio, nombre, todos, enviar }: { ids: number[]; precio:
   return <form className="precio" onSubmit={async (e: FormEvent) => { e.preventDefault(); if (await enviar('productos', { ids, precio: v }, `Precio de ${nombre} guardado.`)) setX(null); }}><label>{todos ? 'Precio de todas' : 'Precio'}<input type="number" min={0} step={1} value={v} onChange={(e) => setX(e.target.value)} placeholder={precio === null ? 'Varios' : ''} aria-label={`Precio de ${nombre}`} required /></label><button className="btn" disabled={x === null || x === String(precio)}>Guardar</button></form>;
 }
 function Pagos({ d, enviar }: { d: any; enviar: Enviar }) {
-  const e = d.economia, guardados: string[] = []; for (const x of d.pisos) guardados[x.piso - 1] = rangos(x.habitaciones);
-  const [pisos, setPisos] = useState<string[] | null>(null), l = pisos ?? Array.from({ length: guardados.length }, (_, i) => guardados[i] ?? '');
-  // Regla: desde el piso 3, cada uno gana la suma de los dos de abajo
-  const gana: number[] = []; for (let i = 0; i < Math.max(2, l.length); i++) gana.push(i < 2 ? e[`monto${i + 1}`] : gana[i - 1] + gana[i - 2]);
-  const cuantos = (n: number) => { if (!Number.isInteger(n) || n < 0 || n > 20) return; setPisos(Array.from({ length: n }, (_, i) => l[i] ?? '')); };
-  const parejo = () => setPisos(l.map((_, i) => { const a = Math.floor((i * 32) / l.length) + 1, b = Math.floor(((i + 1) * 32) / l.length); return a === b ? `${a}` : `${a}-${b}`; }));
-  const guardar = async (x: FormEvent) => { x.preventDefault(); if (await enviar('economia', { pisos }, 'Pisos guardados.')) setPisos(null); };
-  const horas = e.minutos / 60, listo = !!d.pisos.length && !pisos;
-  return <section className="panel"><h2>Pagos {e.pagos_activos ? 'en marcha' : e.empezado_en ? 'en pausa' : 'sin empezar'}</h2><p>El piso 1 gana {cifra(gana[0])} y el piso 2 gana {cifra(gana[1])}, cada {horas} horas. Desde el 3, cada piso gana la suma de los dos de abajo. Nadie puede cambiar el dinero a mano.</p>
+  const e = d.economia, horas = e.minutos / 60;
+  return <section className="panel"><h2>Pagos {e.pagos_activos ? 'en marcha' : e.empezado_en ? 'en pausa' : 'sin empezar'}</h2><p>La habitación 1 gana {cifra(e.monto1)} y la 2 gana {cifra(e.monto2)}, cada {horas} horas. Desde la 3, cada habitación gana la suma de las dos anteriores. Nadie puede cambiar el dinero a mano.</p>
     {e.pagos_activos && <p><b>Próximo pago en {reloj(e.faltan)}.</b>{e.repartidos > 0 && ` Ya se ha pagado ${e.repartidos === 1 ? 'una vez' : `${e.repartidos} veces`}.`}</p>}
-    <div className="fila" style={{ marginTop: 14 }}><button type="button" className={`btn empezar ${e.pagos_activos ? 'peligro' : ''}`} disabled={!listo && !e.pagos_activos} onClick={() => { if (confirm(e.pagos_activos ? '¿Pausar los pagos? El tiempo se detiene para todos.' : e.empezado_en ? '¿Continuar los pagos? El tiempo sigue donde se quedó.' : `¿Empezar? Las ${horas} horas empiezan a contar desde ahora.`)) enviar('economia', { pagos_activos: !e.pagos_activos }, e.pagos_activos ? 'Pagos en pausa.' : 'Los pagos están en marcha.'); }}>{e.pagos_activos ? 'Pausar' : e.empezado_en ? 'Continuar' : 'Empezar'}</button>{!listo && !e.pagos_activos && <span>{pisos ? 'Guarda los pisos antes de empezar.' : 'Primero di cuántos pisos hay y qué habitaciones van en cada uno.'}</span>}</div>
-    <form style={{ marginTop: 18, display: 'grid', gap: 12 }} onSubmit={guardar}><div className="dos"><label>¿Cuántos pisos hay?<input type="number" min={1} max={20} step={1} value={l.length || ''} onChange={(x) => cuantos(Number(x.target.value))} required /></label><div style={{ alignSelf: 'end' }}><button type="button" className="btn claro" disabled={!l.length} onClick={parejo}>Repartir las 32 habitaciones parejo</button></div></div>
-      {l.map((t, i) => <label key={i}>Piso {i + 1} · gana {cifra(gana[i])}<input value={t} onChange={(x) => setPisos(l.map((q, j) => (j === i ? x.target.value : q)))} placeholder="Habitaciones, por ejemplo: 1-8, 10" autoComplete="off" /></label>)}
-      <button className="btn" style={{ justifySelf: 'start' }} disabled={!pisos}>Guardar pisos</button></form></section>;
+    <div className="fila" style={{ marginTop: 14 }}><button type="button" className={`btn empezar ${e.pagos_activos ? 'peligro' : ''}`} onClick={() => { if (confirm(e.pagos_activos ? '¿Pausar los pagos? El tiempo se detiene para todos.' : e.empezado_en ? '¿Continuar los pagos? El tiempo sigue donde se quedó.' : `¿Empezar? Las ${horas} horas empiezan a contar desde ahora.`)) enviar('economia', { pagos_activos: !e.pagos_activos }, e.pagos_activos ? 'Pagos en pausa.' : 'Los pagos están en marcha.'); }}>{e.pagos_activos ? 'Pausar' : e.empezado_en ? 'Continuar' : 'Empezar'}</button></div>
+    <details className="cuartos"><summary>Ver cuánto gana cada habitación</summary><ul>{d.cuartos.map((c: any, i: number) => <li key={i}><b>{c.numero}</b><span>{c.quien ?? 'Sin elegir'}</span><strong>{cifra(c.monto)}</strong></li>)}</ul></details></section>;
 }

@@ -3,7 +3,6 @@ import { FONDOS } from '@/lib/fondos';
 import { cookies } from 'next/headers';
 import { asegurarCatalogo, existe } from '@/lib/catalogo';
 import { duracion, queHace } from '@/lib/sanciones';
-import { leerHabitaciones } from '@/lib/tienda';
 import { bd } from '@/lib/bd';
 import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCookie, revisarIp, ruta } from '@/lib/http';
 import { huella, nuevoToken, verificar } from '@/lib/cripto.mjs';
@@ -49,7 +48,7 @@ export const GET = ruta(async (req, ctx) => {
   const sql = bd();
   if (accion === 'datos') {
     await sql`select tacoland.pagar()`; await asegurarCatalogo();
-    const [participantes, piezas, identidades, [conf], historial, [{ mazo }], perfiles, sanciones, [economia], compras, pisos] = await Promise.all([
+    const [participantes, piezas, identidades, [conf], historial, [{ mazo }], perfiles, sanciones, [economia], compras, cuartos] = await Promise.all([
       filas(),
       sql`select t.id, t.nombre, t.bando, t.cantidad, t.pagina_pdf, t.lema, t.descripcion, t.rasgos, t.funcion, t.reservada, count(a.*)::int as asignadas
           from tacoland.tipos_pieza t left join tacoland.asignacion_pieza a on a.tipo_id = t.id group by t.id order by t.orden`,
@@ -62,9 +61,9 @@ export const GET = ruta(async (req, ctx) => {
       sql`select participante_id, id::int, motivo, efecto, porcentaje, monto::float8, creada_en, hasta, (hasta is null or hasta > now()) as activa, ceil(extract(epoch from hasta - now()))::float8 as faltan from tacoland.sanciones order by id desc`,
       sql`select tienda_abierta, pagos_activos, monto1::float8, monto2::float8, minutos, empezado_en, repartidos, ceil(minutos * 60 * (repartidos + 1) - transcurrido - case when pagos_activos then extract(epoch from clock_timestamp() - revisado_en) else 0 end)::float8 as faltan, (select count(*) || '-' || coalesce(extract(epoch from max(tocado)), 0) from tacoland.productos) as sello from tacoland.economia where id = 1`,
       sql`select c.id::int, c.nombre, c.cantidad, c.unidades, c.total::float8, c.estado, c.origen, c.en, p.codigo, i.nombre as identidad from tacoland.compras c join tacoland.participantes p on p.id = c.participante_id left join tacoland.asignacion_identidad a on a.participante_id = p.id left join tacoland.identidades i on i.id = a.identidad_id order by c.id desc limit 100`,
-      sql`select piso, array_agg(numero order by numero) as habitaciones, tacoland.monto_piso(piso)::float8 as monto from tacoland.habitaciones where piso is not null group by piso order by piso`,
+      sql`select z.numero, tacoland.monto_piso(z.numero)::float8 as monto, coalesce(i.nombre, p.codigo) as quien from tacoland.habitaciones z left join tacoland.asignacion_habitacion h on h.numero = z.numero left join tacoland.participantes p on p.id = h.participante_id left join tacoland.asignacion_identidad a on a.participante_id = p.id left join tacoland.identidades i on i.id = a.identidad_id order by z.numero, p.codigo`,
     ]);
-    return json({ participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, perfiles, sanciones, economia, compras, pisos, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
+    return json({ participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, perfiles, sanciones, economia, compras, cuartos, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
   }
   if (accion === 'productos') return json(await sql`select id, nombre, item, cantidad, precio::float8, existencias, activo, coalesce(nullif(grupo, ''), nombre) as grupo, variante, tono, categoria from tacoland.productos order by grupo, precio, variante`);
   if (accion === 'carta') {
@@ -220,21 +219,16 @@ export const POST = ruta(async (req, ctx) => {
     case 'economia': {
       const c: Record<string, any> = {};
       if (typeof b.tienda_abierta === 'boolean') c.tienda_abierta = b.tienda_abierta;
-      const pisos = Array.isArray(b.pisos) ? b.pisos.slice(0, 20).map((t: unknown) => leerHabitaciones(String(t))) : null;
-      if (pisos) { const v = pisos.flat(), rep = v.find((x: number, i: number) => v.indexOf(x) !== i); if (rep) throw new Aviso('INVALIDO', 400, `La habitación ${rep} está en dos pisos.`); }
       await sql.begin(async (tx) => {
         // Lo ganado hasta ahora se paga con las reglas anteriores
         await tx`select tacoland.pagar()`;
-        if (pisos) { await tx`update tacoland.habitaciones set piso = null where piso is not null`; for (const [i, l] of pisos.entries()) if (l.length) await tx`update tacoland.habitaciones set piso = ${i + 1} where numero = any(${l})`; }
         if (Object.keys(c).length) await tx`update tacoland.economia set ${tx(c)} where id = 1`;
         if (typeof b.pagos_activos === 'boolean') {
-          const [e] = await tx`select (select count(*)::int from tacoland.habitaciones where piso is null) as sin from tacoland.economia where id = 1`;
-          if (b.pagos_activos && e.sin) throw new Aviso('INVALIDO', 400, e.sin === 32 ? 'Primero pon cuántos pisos hay y qué habitaciones van en cada uno.' : `Hay ${e.sin} habitaciones sin piso. Ponlas todas antes de empezar.`);
           // Las 6 horas corren desde la primera vez que se pulsa Empezar; tras una pausa siguen donde iban
           await tx`update tacoland.economia set pagos_activos = ${b.pagos_activos}, revisado_en = clock_timestamp(), empezado_en = case when ${b.pagos_activos}::boolean then coalesce(empezado_en, now()) else empezado_en end where id = 1 and pagos_activos <> ${b.pagos_activos}`;
         }
       });
-      await anotar(yo.usuario, 'tienda y pagos', { ...c, ...(typeof b.pagos_activos === 'boolean' && { pagos_activos: b.pagos_activos }), ...(pisos && { pisos: pisos.length }) });
+      await anotar(yo.usuario, 'tienda y pagos', { ...c, ...(typeof b.pagos_activos === 'boolean' && { pagos_activos: b.pagos_activos }) });
       return json({ ok: true });
     }
     case 'sancion': {
