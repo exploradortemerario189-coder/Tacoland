@@ -1,6 +1,7 @@
 import 'server-only';
 import { bd } from './bd';
 import { Aviso } from './http';
+import { FONDOS } from './fondos';
 import { COLORES, MARCOS } from './marcos';
 import { mascara, NOMBRES } from './mascaras.mjs';
 
@@ -59,7 +60,7 @@ export function leerDatos(b: any) {
 /** Decoración del perfil: fondo, marco de la foto y color del marco. */
 export function leerDecoracion(b: any) {
   const c: { fondo?: number; marco?: number; color?: number } = {};
-  for (const [k, tope] of [['fondo', 3], ['marco', MARCOS.length], ['color', COLORES.length]] as const) if (b[k] !== undefined) {
+  for (const [k, tope] of [['fondo', FONDOS.length], ['marco', MARCOS.length], ['color', COLORES.length]] as const) if (b[k] !== undefined) {
     if (!Number.isInteger(b[k]) || b[k] < 0 || b[k] >= tope) throw new Aviso('INVALIDO', 400, 'Esa opción no existe.');
     c[k] = b[k]; }
   return c;

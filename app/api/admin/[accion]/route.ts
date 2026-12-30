@@ -1,3 +1,4 @@
+import { FONDOS } from '@/lib/fondos';
 import { cookies } from 'next/headers';
 import { bd } from '@/lib/bd';
 import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCookie, revisarIp, ruta } from '@/lib/http';
@@ -152,7 +153,7 @@ export const POST = ruta(async (req, ctx) => {
       const id = Number(b.participante), c: Record<string, any> = leerDatos(b);
       if (!(await sql`select 1 from tacoland.participantes where id = ${id || 0}`).length) throw new Aviso('INVALIDO', 400, 'Ese participante no existe.');
       for (const k of ['deuda', 'dinero'] as const) if (b[k] !== undefined) { c[k] = b[k] === '' ? 0 : Number(b[k]); if (!(Number.isInteger(c[k]) && c[k] >= 0 && c[k] <= 1e12)) throw new Aviso('INVALIDO', 400, 'La deuda y el dinero van en números enteros, sin puntos ni comas.'); }
-      if (b.fondo !== undefined) { c.fondo = Number(b.fondo); if (![0, 1, 2].includes(c.fondo)) throw new Aviso('INVALIDO', 400, 'Ese fondo no existe.'); }
+      if (b.fondo !== undefined) { c.fondo = Number(b.fondo); if (b.fondo === '' || !FONDOS[c.fondo]) throw new Aviso('INVALIDO', 400, 'Ese fondo no existe.'); }
       if (typeof b.historia === 'string') c.historia = leerHistoria(b.historia);
       if (b.foto === null) Object.assign(c, { foto: null, foto_mime: null, foto_en: null });
       else if (b.foto !== undefined) { const f = leerFoto(b.foto); Object.assign(c, { foto: f.datos, foto_mime: f.mime, foto_en: new Date() }); }

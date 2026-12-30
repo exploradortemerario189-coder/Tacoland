@@ -2,8 +2,9 @@
 import { memo, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { Estado } from '@/lib/estado';
 import { Simbolo } from './Arte';
+import { FONDOS, TAPAS } from '@/lib/fondos';
 import { COLORES, dibujarMarco, MARCOS } from '@/lib/marcos';
-import Escena from './Escena';
+import Escena, { Joya, Tropa } from './Escena';
 import { Aviso, pedir, useAccion } from './Espectaculo';
 
 type Datos = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number; marco: number; color: number; sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: boolean };
@@ -23,7 +24,7 @@ export async function prepararFoto(archivo: File, lado = 720): Promise<string> {
   } finally { URL.revokeObjectURL(url); }
 }
 const cifra = (v: number) => v.toLocaleString('es-GT');
-const FALTA = 'Sin registrar', FONDOS = ['Rombos', 'Noche azul', 'Estrellas rojas'];
+const FALTA = 'Sin registrar';
 const espera = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const Aro = memo(({ marco, color }: { marco: number; color: number }) => <svg className="aro" viewBox="-190 -190 380 380" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dibujarMarco(marco, color) }} />);
 Aro.displayName = 'Aro';
@@ -34,7 +35,7 @@ function Decorar({ p, elegir, ocupado }: { p: Datos; elegir: (c: Adorno) => void
   return <section className="pf-c decorar" id="decorar"><h3>Decora tu perfil</h3>
     {grupo('Marco de la foto', 'marcos', 'marco', MARCOS, (i) => <Aro marco={i} color={p.color} />)}
     {grupo('Color del marco', 'colores', 'color', COLORES.map((x) => x.nombre), (i) => <i style={{ background: `linear-gradient(135deg,${COLORES[i].c} 50%,${COLORES[i].b} 50%)`, borderColor: COLORES[i].d, outlineColor: COLORES[i].o }} />)}
-    {grupo('Fondo', 'fondos', 'fondo', FONDOS, (i) => <img src={`/fondos/mini-${i}.webp`} alt="" width={180} height={240} loading="lazy" />)}
+    {grupo('Fondo', 'fondos', 'fondo', FONDOS.map((x) => x.nombre), (i) => <img src={`/fondos/mini-${i}.webp`} alt="" width={180} height={240} loading="lazy" />)}
     <small>Lo que elijas se guarda solo.</small></section>;
 }
 export default function Perfil({ e, volver }: { e: Estado; volver: () => void }) {
@@ -42,7 +43,7 @@ export default function Perfil({ e, volver }: { e: Estado; volver: () => void })
   const [p, setP] = useState<Datos | null>(null), [texto, setTexto] = useState(''), [nombre, setNombre] = useState(''), [edad, setEdad] = useState(''), [listo, setListo] = useState('');
   const archivo = useRef<HTMLInputElement>(null), abre = useRef<HTMLButtonElement>(null), cierra = useRef<HTMLButtonElement>(null);
   // Al entrar, el perfil está cubierto (por un telón o, en el cielo de estrellas, por nubes); se descubre solo y luego se cubre y descubre a gusto
-  const [cerrado, setCerrado] = useState(true), telon = !!p, nubes = p?.fondo === 2;
+  const [cerrado, setCerrado] = useState(true), telon = !!p, tapa = FONDOS[p?.fondo ?? 0].tapa, nubes = tapa !== 'telon', [cubrir, destapar] = TAPAS[tapa];
   useEffect(() => { if (!telon) return; const t = setTimeout(() => setCerrado(false), 700); return () => clearTimeout(t); }, [telon]);
   const mover = (c: boolean) => { setCerrado(c); if (c) scrollTo({ top: 0 }); setTimeout(() => (c ? abre : cierra).current?.focus({ preventScroll: true }), 60); };
   const datos = (x: Datos) => { setNombre(x.nombre ?? ''); setEdad(String(x.edad ?? '')); };
@@ -70,7 +71,7 @@ export default function Perfil({ e, volver }: { e: Estado; volver: () => void })
       <figure className="retrato"><div>{p?.foto ? <img src={`/api/perfil/foto?v=${p.foto}`} alt="Tu foto de perfil" /> : <span>Aún sin foto</span>}</div>{p && <Aro marco={p.marco} color={p.color} />}</figure>
       <div className="placa"><p>Identidad</p><h2>{e.identidad?.nombre ?? 'Aún sin identidad'}</h2><p className="id">ID <b className="codigo">{e.codigo}</b></p></div>
       <input ref={archivo} type="file" accept="image/*" hidden onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return; setListo(''); hacer(async () => { setP(await pedir('/api/perfil', { foto: await prepararFoto(f) })); setListo('Foto guardada.'); }); }} />
-      <div className="fila"><button className="pf-b claro" disabled={!p || ocupado} onClick={() => archivo.current?.click()}>{p?.foto ? 'Cambiar foto' : 'Poner una foto'}</button>{p?.foto && <button className="pf-b borde" disabled={ocupado} onClick={() => guardar({ foto: null }, 'Foto quitada.')}>Quitar foto</button>}{p && <button className="pf-b borde" aria-expanded={decora} aria-controls="decorar" onClick={() => setDecora(!decora)}>{decora ? 'Terminar de decorar' : 'Decorar'}</button>}{telon && <button ref={cierra} className="pf-b borde" onClick={() => mover(true)}>{nubes ? 'Cubrir con nubes' : 'Cerrar cortinas'}</button>}</div></section>
+      <div className="fila"><button className="pf-b claro" disabled={!p || ocupado} onClick={() => archivo.current?.click()}>{p?.foto ? 'Cambiar foto' : 'Poner una foto'}</button>{p?.foto && <button className="pf-b borde" disabled={ocupado} onClick={() => guardar({ foto: null }, 'Foto quitada.')}>Quitar foto</button>}{p && <button className="pf-b borde" aria-expanded={decora} aria-controls="decorar" onClick={() => setDecora(!decora)}>{decora ? 'Terminar de decorar' : 'Decorar'}</button>}{telon && <button ref={cierra} className="pf-b borde" onClick={() => mover(true)}>{cubrir}</button>}</div>{p && <Tropa fondo={p.fondo} />}</section>
     {(error || fallo || listo) && <div className="pf-aviso">{listo && <p role="status">{listo}</p>}<Aviso>{error || fallo}</Aviso></div>}
     {p && decora && <Decorar p={p} elegir={elegir} ocupado={mudando} />}
     <div className="pf-cuerpo">
@@ -91,5 +92,5 @@ export default function Perfil({ e, volver }: { e: Estado; volver: () => void })
     </div>
     <p className="pf-nota">Solo tú y la administración pueden ver este perfil. Puedes cambiar tu foto, tu nombre, tu edad, tu historia y la decoración; si otro dato no es correcto, avisa a la administración.</p>
   </main>
-    {telon && <div className={`cortinaje${nubes ? ' nublado' : ''}${cerrado ? ' cerrado' : ''}${mudando ? ' mudando' : ''}`} inert={!cerrado || mudando} onClick={() => mover(false)}>{nubes ? <>{[1, 2, 3, 4].map((k) => <s key={k} className={`n${k}`}><b /></s>)}{[[14, 16, 54], [74, 12, 34], [82, 63, 60], [20, 72, 40], [58, 86, 28], [44, 25, 24]].map(([x, y, r], k) => <svg key={k} viewBox="-50 -50 100 100" style={{ left: `${x}%`, top: `${y}%`, width: r * 1.6, animationDelay: `${k * -.7}s` }}><path d="M0-50 5-12 18-18 12-5 50 0 12 5 18 18 5 12 0 50-5 12-18 18-12 5-50 0-12-5-18-18-5-12Z" fill="#ffe7a6" stroke="#9a6418" strokeWidth="1.5" /></svg>)}</> : <><i /><i /></>}<button ref={abre} className="pf-b" onClick={(ev) => { ev.stopPropagation(); mover(false); }}>{nubes ? 'Despejar nubes' : 'Abrir cortinas'}</button></div>}</>;
+    {telon && <div className={`cortinaje c${p.fondo}${nubes ? ' nublado' : ''}${cerrado ? ' cerrado' : ''}${mudando ? ' mudando' : ''}`} inert={!cerrado || mudando} onClick={() => mover(false)}>{nubes ? <>{[1, 2, 3, 4].map((k) => <s key={k} className={`n${k}`}><b /></s>)}{[[14, 16, 54], [74, 12, 34], [82, 63, 60], [20, 72, 40], [58, 86, 28], [44, 25, 24]].map(([x, y, r], k) => <svg key={k} viewBox="-50 -50 100 100" style={{ left: `${x}%`, top: `${y}%`, width: r * 1.6, animationDelay: `${k * -.7}s` }}><path d="M0-50 5-12 18-18 12-5 50 0 12 5 18 18 5 12 0 50-5 12-18 18-12 5-50 0-12-5-18-18-5-12Z" fill="#ffe7a6" stroke="#9a6418" strokeWidth="1.5" /></svg>)}</> : <><i /><i /></>}<button ref={abre} className="pf-b" onClick={(ev) => { ev.stopPropagation(); mover(false); }}>{destapar}</button>{!nubes && <><Joya fondo={p.fondo} /><Tropa fondo={p.fondo} /></>}</div>}</>;
 }
