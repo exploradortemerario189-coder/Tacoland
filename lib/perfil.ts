@@ -1,7 +1,24 @@
 import 'server-only';
+import { bd } from './bd';
 import { Aviso } from './http';
+import { mascara, NOMBRES } from './mascaras.mjs';
 
-export type Perfil = { nombre: string | null; edad: number | null; historia: string; foto: number | null };
+export type Perfil = { nombre: string | null; edad: number | null; genero: 'hombre' | 'mujer' | null; historia: string; foto: number | null; deuda: number; dinero: number; fondo: number;
+  sanciones: { id: number; motivo: string; creada_en: string }[]; mascara: [number, number, string][] | null };
+
+/** Perfil completo de un participante. La máscara sale de la identidad que ya le tocó; si aún no tiene, va vacía. */
+export async function perfilDe(id: number): Promise<Perfil> {
+  const [[p], sanciones] = await Promise.all([
+    bd()`select f.nombre, f.edad, coalesce(f.historia, '') as historia, (extract(epoch from f.foto_en) * 1000)::float8 as foto, coalesce(f.deuda, 0)::float8 as deuda, coalesce(f.dinero, 0)::float8 as dinero,
+           coalesce(f.fondo, 0)::int as fondo, ai.genero, ai.identidad_id, i.nombre as identidad
+         from tacoland.participantes q left join tacoland.perfiles f on f.participante_id = q.id
+         left join tacoland.asignacion_identidad ai on ai.participante_id = q.id left join tacoland.identidades i on i.id = ai.identidad_id where q.id = ${id}`,
+    bd()`select id::int, motivo, creada_en from tacoland.sanciones where participante_id = ${id} order by id desc`]);
+  const { identidad_id, identidad, ...resto } = p;
+  // Si la administración cambia un nombre, la máscara se sigue encontrando por su número de identidad
+  const cual = NOMBRES.includes(identidad) ? identidad : identidad_id ? NOMBRES[identidad_id - 1] : null;
+  return { ...resto, sanciones, mascara: cual ? mascara(cual).map((q: any) => [q.x, q.y, q.color]) : null } as unknown as Perfil;
+}
 export const LIMITE_HISTORIA = 2000;
 
 /** Acepta solo JPEG, PNG o WebP reales: se revisa el contenido, no lo que diga el navegador. */

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 const filas = () => bd()`
   select p.id, p.codigo, p.bloque, p.etapa, p.primer_ingreso, p.ultimo_ingreso, p.finalizado_en, p.bloqueado_hasta > now() as bloqueado,
-         i.nombre as identidad, ai.asignada_en as identidad_en, t.id as pieza_id, t.nombre as pieza, t.bando, ap.confirmada_en as pieza_en,
+         i.nombre as identidad, ai.genero, ai.asignada_en as identidad_en, t.id as pieza_id, t.nombre as pieza, t.bando, ap.confirmada_en as pieza_en,
          ah.numero as habitacion, ah.confirmada_en as habitacion_en, pp.tipo_id as prevista, tacoland.es_reservado(p.id) as reservado
   from tacoland.participantes p
   left join tacoland.asignacion_identidad ai on ai.participante_id = p.id left join tacoland.identidades i on i.id = ai.identidad_id
@@ -41,7 +41,7 @@ export const GET = ruta(async (req, ctx) => {
   await adminSesion();
   const sql = bd();
   if (accion === 'datos') {
-    const [participantes, piezas, identidades, [conf], historial, [{ mazo }], perfiles] = await Promise.all([
+    const [participantes, piezas, identidades, [conf], historial, [{ mazo }], perfiles, sanciones] = await Promise.all([
       filas(),
       sql`select t.id, t.nombre, t.bando, t.cantidad, t.pagina_pdf, t.lema, t.descripcion, t.rasgos, t.funcion, t.reservada, count(a.*)::int as asignadas
           from tacoland.tipos_pieza t left join tacoland.asignacion_pieza a on a.tipo_id = t.id group by t.id order by t.orden`,
@@ -50,9 +50,10 @@ export const GET = ruta(async (req, ctx) => {
       sql`select * from tacoland.configuracion`,
       sql`select h.id::int, h.en, h.actor, h.accion, h.detalle, p.codigo from tacoland.historial h left join tacoland.participantes p on p.id = h.participante_id order by h.id desc limit 300`,
       sql`select count(*)::int as mazo from tacoland.mazo`,
-      sql`select participante_id, nombre, edad, historia, (extract(epoch from foto_en) * 1000)::float8 as foto from tacoland.perfiles`,
+      sql`select participante_id, nombre, edad, historia, (extract(epoch from foto_en) * 1000)::float8 as foto, deuda::float8, dinero::float8, fondo::int from tacoland.perfiles`,
+      sql`select id::int, participante_id, motivo, creada_en from tacoland.sanciones order by id desc`,
     ]);
-    return json({ participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, perfiles, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
+    return json({ participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, perfiles, sanciones, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
   }
   if (accion === 'carta') {
     const [c] = await sql`select mime, datos from tacoland.imagenes_carta where tipo_id = ${req.nextUrl.searchParams.get('id') ?? ''}`;
@@ -151,6 +152,8 @@ export const POST = ruta(async (req, ctx) => {
       if (!(await sql`select 1 from tacoland.participantes where id = ${id || 0}`).length) throw new Aviso('INVALIDO', 400, 'Ese participante no existe.');
       if (typeof b.nombre === 'string') c.nombre = b.nombre.trim().slice(0, 80) || null;
       if (b.edad !== undefined) { c.edad = b.edad === '' || b.edad === null ? null : Number(b.edad); if (c.edad !== null && !(Number.isInteger(c.edad) && c.edad >= 1 && c.edad <= 120)) throw new Aviso('INVALIDO', 400, 'Escribe la edad en años, entre 1 y 120.'); }
+      for (const k of ['deuda', 'dinero'] as const) if (b[k] !== undefined) { c[k] = b[k] === '' ? 0 : Number(b[k]); if (!(Number.isInteger(c[k]) && c[k] >= 0 && c[k] <= 1e12)) throw new Aviso('INVALIDO', 400, 'La deuda y el dinero van en números enteros, sin puntos ni comas.'); }
+      if (b.fondo !== undefined) { c.fondo = Number(b.fondo); if (![0, 1, 2].includes(c.fondo)) throw new Aviso('INVALIDO', 400, 'Ese fondo no existe.'); }
       if (typeof b.historia === 'string') c.historia = leerHistoria(b.historia);
       if (b.foto === null) Object.assign(c, { foto: null, foto_mime: null, foto_en: null });
       else if (b.foto !== undefined) { const f = leerFoto(b.foto); Object.assign(c, { foto: f.datos, foto_mime: f.mime, foto_en: new Date() }); }
@@ -159,7 +162,19 @@ export const POST = ruta(async (req, ctx) => {
       const campos = Object.keys(c).filter((k) => !/^foto_/.test(k)).join(', ');
       c.actualizado_en = new Date();
       await sql`insert into tacoland.perfiles ${sql({ participante_id: id, ...c })} on conflict (participante_id) do update set ${sql(c)}`;
-      await anotar(yo.usuario, 'perfil editado', { campos }, id);
+      await anotar(yo.usuario, 'perfil editado', { campos, ...(c.deuda !== undefined && { deuda: c.deuda }), ...(c.dinero !== undefined && { dinero: c.dinero }) }, id);
+      return json({ ok: true });
+    }
+    case 'sancion': {
+      const id = Number(b.participante) || 0;
+      if (b.quitar) { const r = await sql`delete from tacoland.sanciones where id = ${Number(b.quitar) || 0} and participante_id = ${id} returning id`; if (!r.length) throw new Aviso('INVALIDO', 400, 'Esa sanción ya no existe.'); }
+      else {
+        const motivo = typeof b.motivo === 'string' ? b.motivo.trim() : '';
+        if (!motivo || motivo.length > 300) throw new Aviso('INVALIDO', 400, 'Escribe la sanción, con 300 letras como máximo.');
+        if (!(await sql`select 1 from tacoland.participantes where id = ${id}`).length) throw new Aviso('INVALIDO', 400, 'Ese participante no existe.');
+        await sql`insert into tacoland.sanciones (participante_id, motivo) values (${id}, ${motivo})`;
+      }
+      await anotar(yo.usuario, b.quitar ? 'sanción quitada' : 'sanción agregada', {}, id);
       return json({ ok: true });
     }
     case 'desbloquear': {

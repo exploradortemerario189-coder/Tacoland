@@ -1,13 +1,9 @@
 import { bd } from '@/lib/bd';
 import { Aviso, cuerpo, idSesion, json, ruta } from '@/lib/http';
-import { leerFoto, leerHistoria, type Perfil } from '@/lib/perfil';
+import { leerFoto, leerHistoria, perfilDe } from '@/lib/perfil';
 export const dynamic = 'force-dynamic';
 
-const leer = async (id: number) => {
-  const [p] = await bd()`select nombre, edad, historia, (extract(epoch from foto_en) * 1000)::float8 as foto from tacoland.perfiles where participante_id = ${id}`;
-  return (p ?? { nombre: null, edad: null, historia: '', foto: null }) as Perfil;
-};
-export const GET = ruta(async () => json(await leer(await idSesion())));
+export const GET = ruta(async () => json(await perfilDe(await idSesion())));
 
 /** El participante solo puede cambiar su historia y su foto; cualquier otro dato que envíe se ignora. */
 export const POST = ruta(async (req) => {
@@ -21,5 +17,5 @@ export const POST = ruta(async (req) => {
   if (!Object.keys(n).length) throw new Aviso('INVALIDO', 400, 'Nada que guardar.');
   n.actualizado_en = new Date();
   await sql`insert into tacoland.perfiles ${sql({ participante_id: id, ...n })} on conflict (participante_id) do update set ${sql(n)}`;
-  return json(await leer(id));
+  return json(await perfilDe(id));
 });

@@ -21,3 +21,5 @@
 .dir .sinfoto{display:grid;place-items:center;border:1px dashed #a99;color:#665;font-size:14px}
 .dir .subir{position:relative;overflow:hidden;cursor:pointer}.dir .subir input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .dir .pf{grid-template-columns:110px 1fr}
+.dir .sanc{display:grid;gap:10px;border-top:1px solid #c9b9b9;padding-top:12px}.dir .sanc p{display:flex;justify-content:space-between;align-items:center;gap:10px;overflow-wrap:anywhere}.dir .sanc>.btn{justify-self:start}
+.dir .sanc p .btn{flex:none;white-space:nowrap}
