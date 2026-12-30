@@ -203,12 +203,10 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 /* Escena viva: el dibujo se mueve en el lienzo y las cortinas o las nubes van encima, en dos mitades que se abren */
 .viva{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;overflow:hidden;background:#17050a;--mx:0;--my:0}
 .viva canvas{position:absolute;inset:0;width:100%;height:100%}
-.viva i{position:absolute;top:-1.5%;bottom:-1.5%;width:52%;background-size:200% 100%;filter:drop-shadow(0 10px 16px rgba(0,0,0,.65));animation:abrir 2.1s cubic-bezier(.3,.05,.15,1) .15s backwards;will-change:transform}
+.viva i{position:absolute;top:-1.5%;bottom:-1.5%;width:52%;background-size:200% 100%;filter:drop-shadow(0 10px 16px rgba(0,0,0,.65));will-change:transform}
 .viva .izq{left:-2%;background-position:0 0;transform-origin:0 50%;translate:calc(var(--mx)*-7px) calc(var(--my)*-5px)}.viva .der{right:-2%;background-position:100% 0;transform-origin:100% 50%;translate:calc(var(--mx)*-7px) calc(var(--my)*-5px)}
 .viva.telones i{background-image:url(/fondos/telon-v.webp)}.viva.nubes i{background-image:url(/fondos/nubes-v.webp)}
-@keyframes abrir{from{transform:scaleX(4.6)}to{transform:none}}
-.viva.telones i{animation:nube 11s ease-in-out infinite alternate}.viva.telones .der{animation-duration:14s}
-.viva.nubes i{animation:abrir 2.6s cubic-bezier(.3,.05,.15,1) .15s backwards,nube 11s ease-in-out 2.8s infinite alternate}.viva.nubes .der{animation-duration:2.6s,14s}
+.viva i{animation:nube 11s ease-in-out infinite alternate}.viva .der{animation-duration:14s}
 @keyframes nube{from{transform:none}to{transform:scale(1.09,1.05)}}
 @media(orientation:landscape){.viva.telones i{background-image:url(/fondos/telon-h.webp)}.viva.nubes i{background-image:url(/fondos/nubes-h.webp)}}
 .pf header{display:flex;align-items:center;gap:14px;background:#fbf4e4;border-radius:999px;padding:6px 22px 6px 6px;justify-self:start;box-shadow:0 6px 18px rgba(20,4,8,.35)}
@@ -252,3 +250,13 @@ dialog .marco{background:linear-gradient(180deg,#4a1322,#260a14)}
 .cortinaje.cerrado i{transform:none}
 .cortinaje .pf-b{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);min-height:58px;padding:14px 30px;font-size:20px;white-space:nowrap;background:linear-gradient(180deg,#fff1c4,#d9a441);color:#3a0710;box-shadow:0 0 0 3px #6b4210,0 14px 30px rgba(0,0,0,.6);opacity:0;transition:opacity .3s}.cortinaje.cerrado .pf-b{opacity:1;transition:opacity .5s 1.5s}
 @media(prefers-reduced-motion:reduce){.cortinaje i,.cortinaje,.cortinaje .pf-b,.cortinaje.cerrado .pf-b{transition-duration:.01ms;transition-delay:0s}.viva i{animation:none!important}}
+/* En el cielo de estrellas, en vez de telón llegan nubes: dos bancos por lado, a distinto paso, que no dejan de moverse */
+.cortinaje s{position:absolute;top:-6%;bottom:-6%;width:74%;text-decoration:none;transition:transform 2.3s cubic-bezier(.5,.02,.2,1)}.cortinaje s b{position:absolute;inset:0;background:url(/fondos/nubarron.webp) 100% 50%/cover no-repeat;animation:vaiven 9s ease-in-out infinite alternate}
+.cortinaje .n1,.cortinaje .n3{left:0;transform:translateX(-112%)}.cortinaje .n2,.cortinaje .n4{right:0;transform:translateX(112%) scaleX(-1)}
+.cortinaje.cerrado .n1{transform:translateX(-3%)}.cortinaje.cerrado .n2{transform:translateX(3%) scaleX(-1)}.cortinaje.cerrado .n3{transform:translateX(-46%) scaleY(-1)}.cortinaje.cerrado .n4{transform:translateX(50%) scale(-1,-1)}
+.cortinaje .n3{transition-duration:1.9s;transform:translateX(-112%) scaleY(-1)}.cortinaje .n4{transition-duration:2s;transform:translateX(112%) scale(-1,-1)}.cortinaje .n2 b{animation-duration:11s}.cortinaje .n3 b{animation-duration:7s;filter:brightness(1.08)}.cortinaje .n4 b{animation-duration:8s;filter:brightness(1.05)}
+@keyframes vaiven{from{transform:translate(-1.5%,-1%)}to{transform:translate(1.5%,1.5%) scale(1.03)}}
+.cortinaje.nublado{transition-delay:2.4s}.cortinaje.nublado.cerrado{transition-delay:0s}
+.cortinaje svg{position:absolute;translate:-50% -50%;opacity:0;transition:opacity .4s;filter:drop-shadow(0 0 10px rgba(255,214,120,.9));animation:destello 3.6s ease-in-out infinite alternate}.cortinaje.cerrado svg{opacity:1;transition:opacity .8s 1.4s}
+@keyframes destello{from{transform:scale(.62) rotate(-8deg)}to{transform:scale(1.05) rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.cortinaje s,.cortinaje svg{transition-duration:.01ms!important;transition-delay:0s!important}.cortinaje s b,.cortinaje svg{animation:none!important}}
