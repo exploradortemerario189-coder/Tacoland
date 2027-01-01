@@ -5,9 +5,9 @@ export type Cara = { o: V; u: V; v: V; uv: [number, number, number, number]; tex
 type Tex = { w: number; h: number; d: Uint8ClampedArray };
 export type Giro = { x?: number; y?: number; z?: number };
 export type Pose = { voltea?: number; rueda?: number; giro?: number; alto?: number; lado?: number; inclina?: number; ladea?: number; cabeza?: Giro; bd?: Giro; bi?: Giro; pd?: Giro; pi?: Giro };
-type Anim = { cuadros: number; seg: number; anda?: number; pose: (k: number) => Pose;
+export type Anim = { cuadros: number; seg: number; anda?: number; ancho?: number; pose: (k: number) => Pose;
   /** Cosas que no son del cuerpo: «mano» se mueve con el brazo derecho, «suelo» se queda quieto y «aire» siempre mira de frente. */
-  extra?: (k: number) => { mano?: Cara[]; suelo?: Cara[]; aire?: Cara[] } };
+  extra?: (k: number) => { mano?: Cara[]; suelo?: Cara[]; aire?: Cara[]; lleva?: Actor['lleva']; /** La misma persona repetida, para los espejismos. */ copias?: Actor[] } };
 const { sin, cos, PI, abs, max } = Math, T = PI * 2;
 export const suave = (k: number, a: number, b: number) => { const t = Math.min(1, max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Dibujito de pocos colores escrito con letras, para los objetos. */
@@ -126,9 +126,9 @@ function guardada(clave: string, ancho: number, e: number, cuadros: number, fila
   return p;
 }
 export function tira(anim: number, q: Quien, espejo = false): Promise<string> {
-  const A = ANIM[anim]!, e = 5;
-  return guardada(`1|${anim}|${espejo}|${llave(q)}`, ANCHO, e, A.cuadros, A.anda ? 2 : 1, async () => { const g = await vestir(q); return (px, W, n, f) => { const k = n / A.cuadros, ex = A.extra?.(k) ?? {}, a: Actor = { pose: A.pose(k), mira: A.anda ? [-.95, .95][f] : 0, lleva: ex.mano && { bd: ex.mano } }, suelo = (ex.suelo ?? []).map((c): Cara => { const t = (v: V) => girar(v, { y: a.pose.giro }); return { ...c, o: t(c.o), u: t(c.u), v: t(c.v) }; }), otro = espejo && !A.anda;
-    cuadro(px, W, n * ANCHO * e, f * ALTO * e, e, ANCHO, [[g, otro ? espejarActor(a) : a]], otro ? voltearCaras(suelo) : suelo, otro ? voltearCaras(ex.aire) : ex.aire); }; });
+  const A = ANIM[anim]!, e = A.ancho ? 4 : 5, an = A.ancho ?? ANCHO;
+  return guardada(`1|${anim}|${espejo}|${llave(q)}`, an, e, A.cuadros, A.anda ? 2 : 1, async () => { const g = await vestir(q); return (px, W, n, f) => { const k = n / A.cuadros, ex = A.extra?.(k) ?? {}, mira = A.anda ? [-.95, .95][f] : 0, a: Actor = { pose: A.pose(k), mira, lleva: { ...ex.lleva, ...(ex.mano && { bd: ex.mano }) } }, suelo = (ex.suelo ?? []).map((c): Cara => { const t = (v: V) => girar(v, { y: mira + (a.pose.giro ?? 0) }); return { ...c, o: t(c.o), u: t(c.u), v: t(c.v) }; }), otro = espejo && !A.anda, todos = [a, ...(ex.copias ?? [])];
+    cuadro(px, W, n * an * e, f * ALTO * e, e, an, todos.map((x) => [g, otro ? espejarActor(x) : x]), otro ? voltearCaras(suelo) : suelo, otro ? voltearCaras(ex.aire) : ex.aire); }; });
 }
 export function tiraDos(num: number, E: Escena2, a: Quien, b: Quien): Promise<string> {
   const e = 4;

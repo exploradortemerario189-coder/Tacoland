@@ -3,7 +3,7 @@ import { bd } from './bd';
 import { FONDOS } from './fondos';
 import { MARCOS } from './marcos';
 import { GRATIS, mueble, prohibido } from './articulos';
-import { FONDOS_T, GRATIS_T, MARCOS_T, PRECIO_T } from './tarjetas';
+import { ANIMACIONES, FONDOS_T, GRATIS_T, JUNTOS, MARCOS_T, PRECIO_T } from './tarjetas';
 import DATOS from './catalogo.json';
 
 /** Objeto de Minecraft, grupo, variante, color, categoría y precio sugerido. */
@@ -11,8 +11,9 @@ import DATOS from './catalogo.json';
 const POR = 100;
 const LISTA: [string, string, string, string, string, number][] = [...(DATOS as [string, string, string, string, string, number][]).map((x) => [...x.slice(0, 5), x[5] * POR] as [string, string, string, string, string, number]),
   ...MARCOS.map((n, i) => [`deco:marco_${i}`, `Marco ${n}`, '', '#c21f3a', 'marcos', 3000] as [string, string, string, string, string, number]).slice(GRATIS.marco), ...FONDOS.map((f, i) => [`deco:fondo_${i}`, `Fondo ${f.nombre}`, '', '#c21f3a', 'fondos', 7000] as [string, string, string, string, string, number]).slice(GRATIS.fondo),
-  ...MARCOS_T.map((m, i) => [`deco:tmarco_${i}`, `Marco de tarjeta ${m.nombre}`, '', '#4a2a9c', 'tarjetas', PRECIO_T.tmarco] as [string, string, string, string, string, number]).slice(GRATIS_T.tmarco), ...FONDOS_T.map((f, i) => [`deco:tfondo_${i}`, `Fondo de tarjeta ${f}`, '', '#4a2a9c', 'tarjetas', PRECIO_T.tfondo] as [string, string, string, string, string, number]).slice(GRATIS_T.tfondo)];
-const VERSION = 9, completo = (i: string) => (i.includes(':') ? i : 'minecraft:' + i);
+  ...MARCOS_T.map((m, i) => [`deco:tmarco_${i}`, `Marco de tarjeta ${m.nombre}`, '', '#4a2a9c', 'tarjetas', PRECIO_T.tmarco] as [string, string, string, string, string, number]).slice(GRATIS_T.tmarco), ...FONDOS_T.map((f, i) => [`deco:tfondo_${i}`, `Fondo de tarjeta ${f}`, '', '#4a2a9c', 'tarjetas', PRECIO_T.tfondo] as [string, string, string, string, string, number]).slice(GRATIS_T.tfondo),
+  ...([['tanim', 'Acción', ANIMACIONES], ['tjuntos', 'Acción de pareja', JUNTOS]] as const).flatMap(([t, n, l]) => l.map((x, i) => [`deco:${t}_${i}`, `${n} ${x}`, '', t === 'tanim' ? '#e0762a' : '#e0355a', 'tarjetas', PRECIO_T[t]] as [string, string, string, string, string, number]).slice(GRATIS_T[t]))];
+const VERSION = 10, completo = (i: string) => (i.includes(':') ? i : 'minecraft:' + i);
 const nombre = (g: string, v: string) => (v ? `${g} (${v.toLowerCase()})` : g);
 export const existe = async (id: string) => !prohibido(id) && (LISTA.some((x) => completo(x[0]) === id) || !!(await bd()`select 1 from tacoland.productos where item = ${id} limit 1`).length);
 

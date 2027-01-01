@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Civil as Datos, Persona, Propuesta } from '@/lib/civil';
 import { prepararSkin } from '@/lib/personaje';
-import { ANIMACIONES, DEGRADADOS, EFECTOS, FONDOS_T, JUNTOS, MARCOS_T, MOVIMIENTOS, ORDEN_ANIM, ORDEN_JUNTOS, type Tarjeta as T } from '@/lib/tarjetas';
+import { ANIMACIONES, DEGRADADOS, EFECTOS, FONDOS_T, JUNTOS, MARCOS_T, MOVIMIENTOS, ORDEN_ANIM, ORDEN_JUNTOS, SE_COMPRA, type Tarjeta as T } from '@/lib/tarjetas';
 import { Aviso, Dialogo, pedir, useAccion } from './Espectaculo';
 import { Candado } from './Perfil';
 import Tarjeta, { urlFondo, urlMarco, urlMascara, urlSkin } from './Tarjeta';
@@ -39,7 +39,7 @@ export default function Civil({ volver }: { volver: () => void }) {
         {!lista.length && <p className="civil-nada">Nadie coincide con esa búsqueda.</p>}
         <div className="civil-grid">{lista.map((p) => <Tarjeta key={p.id} {...de(p)} t={p.id === yo.id ? mia : p.tarjeta} />)}</div></section>}
       {parte === 'mia' && <div className="civil-mia decorando"><section className="civil-yo"><Tarjeta {...de(yo)} t={mia} grande /></section>
-        <Decorar d={d} t={mia} pareja={pareja?.nombre} cambiar={cambiar} recargar={cargar} skin={!!yo.skin} ponerSkin={async (s) => setD(await pedir<Datos>('/api/civil', { accion: 'skin', skin: s }))} /></div>}
+        <Decorar d={d} t={mia} pareja={pareja?.nombre} probar={(c) => <div className="prueba-t accion"><Tarjeta {...de(yo)} pareja={c.k === 'juntos' ? de(yo).pareja : null} t={{ ...mia, movimiento: 0, efecto: 0, juntos: 1, [c.k]: c.i }} /></div>} cambiar={cambiar} recargar={cargar} skin={!!yo.skin} ponerSkin={async (s) => setD(await pedir<Datos>('/api/civil', { accion: 'skin', skin: s }))} /></div>}
       {parte === 'boda' && <>
         {recibidas.map((x) => <Recibida key={x.id} x={x} de={gente.get(x.persona)!} dinero={d.dinero} ocupado={ocupado} contestar={(acepta) => mandar({ accion: 'responder', propuesta: x.id, acepta }, !acepta ? 'Propuesta rechazada.' : x.tipo === 'boda' ? '¡Felicidades, ya están casados!' : 'El divorcio quedó registrado.')} />)}
         {enviadas.map((x) => <section key={x.id} className="civil-carta"><img src={urlMascara(x.persona, gente.get(x.persona)!.nombre)} alt="" /><div><h2>{x.tipo === 'boda' ? `Le propusiste matrimonio a ${gente.get(x.persona)!.nombre}` : `Le pediste el divorcio a ${gente.get(x.persona)!.nombre}`}</h2><p>Cuando acepte, tú pagas {cifra(x.yo)} y {gente.get(x.persona)!.nombre} paga {cifra(x.otro)}.</p><div className="fila"><button className="pf-b borde" disabled={ocupado} onClick={() => mandar({ accion: 'cancelar', propuesta: x.id }, 'Propuesta cancelada.')}>Cancelar propuesta</button></div></div></section>)}
@@ -64,13 +64,14 @@ function Reparto({ plan, d, cerrar, ocupado, error, enviar, reemplaza }: { plan:
     <p className="texto">{!vale ? `Escribe una cantidad entre 0 y ${cifra(d.precio)}.` : falta > 0 ? `Te faltan ${cifra(falta)}.` : <>{otro ? `${plan.con.nombre} paga ${cifra(otro)}. ` : `${plan.con.nombre} no paga nada. `}{plan.tipo === 'divorcio' && !otro ? 'Como tú pagas todo, el divorcio se hace en este momento.' : `No se cobra nada hasta que ${plan.con.nombre} acepte.`}{reemplaza && ` Esta propuesta sustituye la que le hiciste a ${reemplaza}.`}</>}</p><Aviso>{error}</Aviso>
     <div className="botones"><button className="boton" disabled={ocupado || !vale || falta > 0} onClick={() => enviar(n)}>{ocupado ? 'Enviando…' : plan.tipo === 'divorcio' && !otro ? 'Pagar y divorciarme' : 'Enviar propuesta'}</button><button className="boton sec" disabled={ocupado} onClick={cerrar}>Mejor no</button></div></div>}</Dialogo>;
 }
-type Compra = { k: 'marco' | 'fondo'; i: number; nombre: string };
-function Decorar({ d, t, pareja, cambiar, recargar, skin, ponerSkin }: { d: Datos; t: T; pareja?: string; cambiar: (c: Partial<T>) => void; recargar: () => Promise<void>; skin: boolean; ponerSkin: (s: string | null) => Promise<void> }) {
+type Compra = { k: keyof typeof SE_COMPRA; i: number; nombre: string };
+const QUE = { marco: 'Marco', fondo: 'Fondo', animacion: 'Acción', juntos: 'Acción de pareja' };
+function Decorar({ d, t, pareja, probar, cambiar, recargar, skin, ponerSkin }: { d: Datos; t: T; pareja?: string; probar: (c: Compra) => ReactNode; cambiar: (c: Partial<T>) => void; recargar: () => Promise<void>; skin: boolean; ponerSkin: (s: string | null) => Promise<void> }) {
   const subida = useAccion(), archivo = useRef<HTMLInputElement>(null);
   const [quiere, setQuiere] = useState<Compra | null>(null), solicitud = useRef(''), { ocupado, error, setError, hacer } = useAccion(), a = d.adornos;
-  const mio = (k: 'marco' | 'fondo', i: number) => a.mios[`t${k}`].includes(i), venta = (k: string, i: number) => a.venta[`t${k}_${i}`], o = quiere && venta(quiere.k, quiere.i), falta = o ? o.precio - d.dinero : 0;
+  const mio = (k: Compra['k'], i: number) => a.mios[SE_COMPRA[k]].includes(i), venta = (k: Compra['k'], i: number) => a.venta[`${SE_COMPRA[k]}_${i}`], o = quiere && venta(quiere.k, quiere.i), falta = o ? o.precio - d.dinero : 0;
   const comprar = () => hacer(async () => { const c = quiere!; await pedir('/api/tienda', { producto: o!.id, unidades: 1, precio: o!.precio, solicitud: solicitud.current }); await recargar(); setQuiere(null); cambiar({ [c.k]: c.i }); });
-  const grupo = (titulo: string, clase: string, k: keyof T, l: [number, string][], dib: (i: number) => ReactNode) => <fieldset className={clase}><legend>{titulo}</legend><div>{l.map(([i, n]) => { const ok = k !== 'marco' && k !== 'fondo' ? true : mio(k, i); return <label key={i}><input type="radio" name={`t-${k}`} checked={t[k] === i} onChange={() => { if (ok) cambiar({ [k]: i }); else { solicitud.current = crypto.randomUUID(); setError(''); setQuiere({ k: k as Compra['k'], i, nombre: n }); } }} /><span className={ok ? 'dib' : 'dib cerrado'}>{dib(i)}{!ok && <Candado />}</span><span>{n}{!ok && <><span className="oculto"> (sin comprar)</span><em>{venta(k, i) ? cifra(venta(k, i).precio) : 'No disponible'}</em></>}</span></label>; })}</div></fieldset>;
+  const grupo = (titulo: string, clase: string, k: keyof T, l: [number, string][], dib: (i: number) => ReactNode) => <fieldset className={clase}><legend>{titulo}</legend><div>{l.map(([i, n]) => { const c = k in SE_COMPRA ? k as Compra['k'] : null, ok = !c || mio(c, i); return <label key={i}><input type="radio" name={`t-${k}`} checked={t[k] === i} onChange={() => { if (ok) cambiar({ [k]: i }); else { solicitud.current = crypto.randomUUID(); setError(''); setQuiere({ k: c!, i, nombre: n }); } }} /><span className={ok ? 'dib' : 'dib cerrado'}>{dib(i)}{!ok && <Candado />}</span><span>{n}{!ok && <><span className="oculto"> (sin comprar)</span><em>{venta(c!, i) ? cifra(venta(c!, i).precio) : 'No disponible'}</em></>}</span></label>; })}</div></fieldset>;
   // Los que subió la administración van primero; los que ya no se venden solo los ve quien los compró
   const suyos = Object.keys(d.minis).map(Number).filter((i) => venta('fondo', i) || mio('fondo', i)).sort((x, y) => y - x), nombre = (i: number) => venta('fondo', i)?.nombre ?? 'Fondo especial';
   const numerar = (l: readonly string[]) => l.map((n, i) => [i, n] as [number, string]);
@@ -86,8 +87,8 @@ function Decorar({ d, t, pareja, cambiar, recargar, skin, ponerSkin }: { d: Dato
     {grupo('Movimiento', 'fichas', 'movimiento', numerar(MOVIMIENTOS), () => null)}{grupo('Efecto', 'fichas', 'efecto', numerar(EFECTOS), () => null)}
     {grupo('Fondo', 'anchos', 'fondo', [...suyos.map((i) => [i, nombre(i)] as [number, string]), ...numerar(FONDOS_T)], fondoMini)}
     {grupo('Marco', 'anchos', 'marco', numerar(MARCOS_T.map((m) => m.nombre)), (i) => <img className="mm" src={urlMarco(i, '#8a1a2e', '#e8ab35')} alt="" width={840} height={420} loading="lazy" decoding="async" />)}
-    <small>Lo que elijas se guarda solo. Los colores, el movimiento y los efectos son gratis; los marcos y fondos con precio se pagan una vez y quedan tuyos.</small>
-    <Dialogo abierto={!!quiere} cerrar={() => setQuiere(null)} titulo={quiere ? `${quiere.k === 'marco' ? 'Marco' : 'Fondo'} ${quiere.nombre}` : ''}>{quiere && <><div className={`prueba-t ${quiere.k}`}><img src={quiere.k === 'marco' ? urlMarco(quiere.i, t.color1, t.color2) : urlFondo(quiere.i)} alt="" /></div>
+    <small>Lo que elijas se guarda solo. Los colores, el movimiento y los efectos son gratis; los marcos, los fondos y las acciones con precio se pagan una vez y quedan tuyos.</small>
+    <Dialogo abierto={!!quiere} cerrar={() => setQuiere(null)} titulo={quiere ? `${QUE[quiere.k]}: ${quiere.nombre}` : ''}>{quiere && <>{quiere.k === 'marco' || quiere.k === 'fondo' ? <div className={`prueba-t ${quiere.k}`}><img src={quiere.k === 'marco' ? urlMarco(quiere.i, t.color1, t.color2) : urlFondo(quiere.i)} alt="" /></div> : probar(quiere)}
       <p className="texto">{!o ? 'Este no está a la venta por ahora.' : !a.abierta ? `Cuesta ${cifra(o.precio)}. La tienda está cerrada por ahora.` : falta > 0 ? `Cuesta ${cifra(o.precio)}. Te faltan ${cifra(falta)}.` : `Pagas ${cifra(o.precio)} y te quedan ${cifra(-falta)}.`}</p><Aviso>{error}</Aviso>
       <div className="botones"><button className="boton" disabled={ocupado || !o || !a.abierta || falta > 0} onClick={comprar}>{ocupado ? 'Comprando…' : 'Comprar'}</button><button className="boton sec" disabled={ocupado} onClick={() => setQuiere(null)}>Mejor no</button></div></>}</Dialogo></section>;
 }
