@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Civil as Datos, Persona, Propuesta } from '@/lib/civil';
 import { prepararSkin } from '@/lib/personaje';
-import { ANIMACIONES, DEGRADADOS, EFECTOS, FONDOS_T, MARCOS_T, MOVIMIENTOS, type Tarjeta as T } from '@/lib/tarjetas';
+import { ANIMACIONES, DEGRADADOS, EFECTOS, FONDOS_T, MARCOS_T, MOVIMIENTOS, ORDEN_ANIM, type Tarjeta as T } from '@/lib/tarjetas';
 import { Aviso, Dialogo, pedir, useAccion } from './Espectaculo';
 import { Candado } from './Perfil';
 import Tarjeta, { urlFondo, urlMarco, urlMascara, urlSkin } from './Tarjeta';
@@ -71,7 +71,7 @@ function Decorar({ d, t, cambiar, recargar, skin, ponerSkin }: { d: Datos; t: T;
     <fieldset className="skin-t"><legend>Tu personaje</legend><p>{skin ? 'Tu skin ya está en el banner, con tu máscara puesta.' : 'Sube tu skin y aparecerá en el banner con tu máscara puesta. Mientras tanto sale con un traje de los colores de tu tarjeta.'}</p>
       <input ref={archivo} type="file" accept="image/png,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; subida.hacer(async () => { await ponerSkin(await prepararSkin(f)); if (!t.animacion) cambiar({ animacion: 1 }); }); }} />
       <div className="fila"><button type="button" className="pf-b" disabled={subida.ocupado} onClick={() => archivo.current?.click()}>{subida.ocupado ? 'Subiendo…' : skin ? 'Cambiar skin' : 'Subir mi skin'}</button>{skin && <button type="button" className="pf-b suave" disabled={subida.ocupado} onClick={() => subida.hacer(() => ponerSkin(null))}>Quitar skin</button>}</div><Aviso>{subida.error}</Aviso><small>Es el archivo PNG de la skin desplegada (64 × 64), el mismo que se usa para ponérsela en Minecraft.</small></fieldset>
-    {grupo('Qué hace tu personaje', 'fichas', 'animacion', numerar(ANIMACIONES), () => null)}
+    {grupo('Qué hace tu personaje', 'fichas', 'animacion', ORDEN_ANIM.map((i) => [i, ANIMACIONES[i]] as [number, string]), () => null)}
     <fieldset className="tonos-t"><legend>Colores en degradado</legend><div>{DEGRADADOS.map(([n, x, y]) => <label key={n}><input type="radio" name="t-deg" checked={t.color1 === x && t.color2 === y} onChange={() => cambiar({ color1: x, color2: y })} /><i style={{ background: `linear-gradient(120deg,${x},${y})` }} /><span>{n}</span></label>)}</div>
       <div className="libres"><label>Color 1<input type="color" value={t.color1} onChange={(e) => cambiar({ color1: e.target.value })} /></label><label>Color 2<input type="color" value={t.color2} onChange={(e) => cambiar({ color2: e.target.value })} /></label></div></fieldset>
     {grupo('Movimiento', 'fichas', 'movimiento', numerar(MOVIMIENTOS), () => null)}{grupo('Efecto', 'fichas', 'efecto', numerar(EFECTOS), () => null)}

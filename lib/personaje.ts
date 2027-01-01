@@ -4,22 +4,40 @@ type V = [number, number, number];
 type Cara = { o: V; u: V; v: V; uv: [number, number, number, number]; tex: Tex; n: number };
 type Tex = { w: number; h: number; d: Uint8ClampedArray };
 type Giro = { x?: number; y?: number; z?: number };
-type Pose = { giro?: number; alto?: number; lado?: number; inclina?: number; ladea?: number; cabeza?: Giro; bd?: Giro; bi?: Giro; pd?: Giro; pi?: Giro };
-type Anim = { cuadros: number; seg: number; anda?: number; pose: (k: number) => Pose };
+type Pose = { voltea?: number; rueda?: number; giro?: number; alto?: number; lado?: number; inclina?: number; ladea?: number; cabeza?: Giro; bd?: Giro; bi?: Giro; pd?: Giro; pi?: Giro };
+type Anim = { cuadros: number; seg: number; anda?: number; pose: (k: number) => Pose;
+  /** Cosas que no son del cuerpo: «mano» se mueve con el brazo derecho, «suelo» se queda quieto y «aire» siempre mira de frente. */
+  extra?: (k: number) => { mano?: Cara[]; suelo?: Cara[]; aire?: Cara[] } };
 const { sin, cos, PI, abs, max } = Math, T = PI * 2;
+const suave = (k: number, a: number, b: number) => { const t = Math.min(1, max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** Dibujito de pocos colores escrito con letras, para los objetos. */
+const pinta = (filas: string[], col: Record<string, [number, number, number]>): Tex => { const w = filas[0].length, h = filas.length, d = new Uint8ClampedArray(w * h * 4); filas.forEach((f, y) => [...f].forEach((c, x) => { if (col[c]) d.set([...col[c], 255], (y * w + x) * 4); })); return { w, h, d }; };
+const KATANA = pinta(['n', 'r', 'n', 'r', 'o', 'p', 'p', 'b', 'p', 'p', 'p', 'b', 'p', 'p', 'p', 'p', 'b'], { o: [244, 190, 70], n: [30, 26, 38], r: [190, 34, 52], p: [214, 224, 238], b: [255, 255, 255] });
+const COFRE = pinta(['ooooooooooo', 'orrrrorrrro', 'orrrorrrrro', 'orrorrrrrro', 'ororrrrrrro', 'orrrrrrrorr', 'orrrrrrorro', 'orrrrrorrro', 'ooooooooooo'], { o: [232, 176, 64], r: [142, 24, 44] });
+const CORAZON = pinta(['.oo.oo.', 'orrorro', 'orwrrro', 'orrrrro', '.orrro.', '..oro..', '...o...'], { o: [122, 12, 40], r: [255, 72, 110], w: [255, 214, 224] });
+/** Caja de un solo dibujo en sus seis caras, que se puede girar sobre su centro. */
+const bulto = (tex: Tex, cx: number, cy: number, cz: number, w: number, h: number, d: number, g: Giro = {}): Cara[] => { const V_ = (x: number, y: number, z: number) => girar([x, y, z], g), o = (x: number, y: number, z: number): V => { const q = V_(x, y, z); return [q[0] + cx, q[1] + cy, q[2] + cz]; }, a = w / 2, b = h / 2, c = d / 2, uv: [number, number, number, number] = [0, 0, tex.w, tex.h];
+  return [{ o: o(-a, b, -c), u: V_(w, 0, 0), v: V_(0, -h, 0), uv, tex, n: 0 }, { o: o(a, b, c), u: V_(-w, 0, 0), v: V_(0, -h, 0), uv, tex, n: 1 }, { o: o(-a, b, c), u: V_(0, 0, -d), v: V_(0, -h, 0), uv, tex, n: 2 }, { o: o(a, b, -c), u: V_(0, 0, d), v: V_(0, -h, 0), uv, tex, n: 3 }, { o: o(-a, b, c), u: V_(w, 0, 0), v: V_(0, 0, -d), uv, tex, n: 4 }, { o: o(-a, -b, c), u: V_(w, 0, 0), v: V_(0, 0, -d), uv, tex, n: 5 }]; };
 /** En el mismo orden que ANIMACIONES de lib/tarjetas.ts. «anda» es cuántos segundos tarda en cruzar el banner. */
 export const ANIM: (Anim | null)[] = [null,
+  // Caminata
   { cuadros: 12, seg: .95, anda: 8, pose: (k) => { const s = sin(k * T); return { alto: abs(cos(k * T)) * .7, pd: { x: s * .75 }, pi: { x: -s * .75 }, bd: { x: -s * .65, z: -.06 }, bi: { x: s * .65, z: .06 }, cabeza: { y: sin(k * T) * .06 } }; } },
+  // Corriendo
   { cuadros: 12, seg: .55, anda: 4, pose: (k) => { const s = sin(k * T); return { inclina: .2, alto: abs(cos(k * T)) * 2, pd: { x: s * 1.15 }, pi: { x: -s * 1.15 }, bd: { x: -s * 1.35, z: -.12 }, bi: { x: s * 1.35, z: .12 }, cabeza: { x: -.15 } }; } },
-  { cuadros: 16, seg: 2.2, anda: 7, pose: (k) => { const s = sin(k * T); return { inclina: .16, ladea: s * .12, pd: { x: max(0, s) * .9 + .05, z: -max(0, s) * .28 }, pi: { x: max(0, -s) * .9 + .05, z: max(0, -s) * .28 }, bd: { x: s * .5, z: -.75 - .2 * s }, bi: { x: -s * .5, z: .75 - .2 * s } }; } },
-  { cuadros: 14, seg: .8, anda: 6, pose: (k) => { const h = max(0, sin(k * PI)), e = 1 - h; return { alto: h * 8 - e * .8, pd: { x: -.5 * h }, pi: { x: .55 * h }, bd: { x: -.35 * h, z: -.2 - 2.1 * h }, bi: { x: -.35 * h, z: .2 + 2.1 * h }, cabeza: { x: -.15 * h } }; } },
+  // Ninja: muy agachado, brazos hacia atrás y katana en la mano
+  { cuadros: 12, seg: .42, anda: 2.8, pose: (k) => { const s = sin(k * T); return { inclina: .78, alto: -1.6 + abs(cos(k * T)) * 1.3, pd: { x: s * 1.3 - .15 }, pi: { x: -s * 1.3 - .15 }, bd: { x: 1.25 + s * .07, z: -.2 }, bi: { x: 1.25 - s * .07, z: .2 }, cabeza: { x: -.55 } }; }, extra: () => ({ mano: bulto(KATANA, -6, 8.2, -3.2, 1, 14, 1.6, { x: -.72 }) }) },
+  // Acrobacias: voltereta en el aire y luego una rueda de lado
+  { cuadros: 30, seg: 2.5, anda: 7.5, pose: (k) => { const f = suave(k, .1, .42), r = suave(k, .55, .92), v = sin(Math.min(1, max(0, (k - .08) / .36)) * PI), c = sin(Math.min(1, max(0, (k - .53) / .41)) * PI), paso = k < .1 || (k > .44 && k < .55) ? sin(k * 50) * .5 : 0;
+    return { voltea: f * T, rueda: r * T, alto: v * 5 + c * .6, pd: { x: paso - v * 1.9, z: -c * .55 }, pi: { x: -paso - v * 1.7, z: c * .55 }, bd: { x: -paso - v * 1.5, z: -.1 - c * 2.7 }, bi: { x: paso - v * 1.5, z: .1 + c * 2.7 }, cabeza: { x: v * .5 } }; } },
+  // Saludando
   { cuadros: 16, seg: 1.3, pose: (k) => ({ giro: .35, alto: sin(k * T) * .25, bd: { z: -2.65 + sin(k * T) * .38, x: -.1 }, bi: { z: .08, x: sin(k * T) * .06 }, cabeza: { z: sin(k * T) * .07, y: -.1 } }) },
-  { cuadros: 16, seg: 1.15, pose: (k) => { const s = sin(k * T), q = sin(k * T * 2); return { giro: s * .55, lado: s * 1.6, alto: abs(q) * 1.1, ladea: s * .1, bd: { x: -.5 + s * .5, z: -1.35 - s * .95 }, bi: { x: -.5 - s * .5, z: 1.35 - s * .95 }, pd: { x: max(0, s) * -.6, z: -.1 }, pi: { x: max(0, -s) * -.6, z: .1 }, cabeza: { z: -s * .18 } }; } },
-  { cuadros: 16, seg: 3.2, pose: (k) => { const s = sin(k * T); return { giro: .45, alto: 5 + s * 2.2, inclina: .1, bd: { z: -.9 - s * .16, x: -.15 }, bi: { z: .9 + s * .16, x: -.15 }, pd: { x: .25 + s * .14 }, pi: { x: .5 - s * .14 }, cabeza: { x: -.1 } }; } },
-  { cuadros: 20, seg: 2, pose: (k) => ({ giro: k * T, alto: abs(sin(k * T)) * .8, bd: { z: -1.45 }, bi: { z: 1.45 }, pd: { x: .1 }, pi: { x: -.5 } }) },
-  { cuadros: 16, seg: 2.4, pose: (k) => { const s = sin(k * T); return { giro: .6, alto: -9.5, pd: { x: -1.42 + s * .12, z: -.12 }, pi: { x: -1.42 - s * .12, z: .12 }, bd: { x: -.5, z: -.05 }, bi: { x: -.5, z: .05 }, cabeza: { y: s * .3, x: .05 } }; } },
-  { cuadros: 20, seg: 2.8, pose: (k) => { const b = sin(Math.min(1, k * 1.35) * PI) ** 1.3; return { giro: .55, inclina: b * .85, bd: { x: -b * 1.1, z: -.1 - b * .2 }, bi: { x: b * .9, z: .15 + b * .5 }, pi: { x: b * .3 }, cabeza: { x: b * .25 } }; } },
-  { cuadros: 14, seg: .75, pose: (k) => { const h = abs(sin(k * T)); return { giro: .2 + sin(k * T) * .18, alto: h * 4.5, bd: { z: -2.75 - h * .25 }, bi: { z: 2.75 + h * .25 }, pd: { z: -h * .22 }, pi: { z: h * .22 }, cabeza: { x: -.18 } }; } }];
+  // Lanzando besos: la mano a la boca, el beso al aire y los corazones
+  { cuadros: 28, seg: 2.6, pose: (k) => { const boca = suave(k, .02, .2) * (1 - suave(k, .34, .46)), lanza = suave(k, .34, .46) * (1 - suave(k, .78, .96)); return { giro: .62, bd: { x: -boca * 2.1 - lanza * 1.75, y: -boca * .85 + lanza * .2, z: -.06 }, bi: { x: -.1, z: .14 + lanza * .12 }, pi: { x: lanza * .22 }, inclina: lanza * .12, cabeza: { x: boca * .14 - lanza * .1, z: lanza * .12 } }; },
+    extra: (k) => ({ aire: [0, 1, 2].flatMap((i) => { const t = (k - .42 - i * .09) / .42; if (t <= 0 || t >= 1) return []; const z = (2.6 + 3.4 * sin(Math.min(1, t * 1.5) * PI / 2)) * (t > .85 ? (1 - t) / .15 : 1) * (i === 1 ? 1.15 : .9), x = -7 - t * 11 + sin(t * 7 + i * 2) * 1.2, y = 23 + t * (9 + i * 3) - i * 2; return [{ o: [x - z / 2, y + z / 2, -20] as V, u: [z, 0, 0] as V, v: [0, -z, 0] as V, uv: [0, 0, 7, 7] as [number, number, number, number], tex: CORAZON, n: 0 }]; }) }) },
+  // Levitando: piernas cruzadas, manos en las rodillas
+  { cuadros: 20, seg: 3.4, pose: (k) => { const s = sin(k * T); return { giro: .4 + sin(k * T + 1) * .08, alto: -2.5 + s * 2, pd: { x: -1.38, y: -.62 }, pi: { x: -1.5, y: .62 }, bd: { x: -.62 - s * .05, z: -.34 }, bi: { x: -.62 - s * .05, z: .34 }, cabeza: { x: .1 + s * .05 } }; } },
+  // Sentado en un banquito, moviendo los pies
+  { cuadros: 16, seg: 1.9, pose: (k) => { const s = sin(k * T); return { giro: .6, alto: -3, pd: { x: -1.12 + s * .28, z: -.05 }, pi: { x: -1.12 - s * .28, z: .05 }, bd: { x: -.42, z: -.05 }, bi: { x: -.42, z: .05 }, cabeza: { y: sin(k * T) * .22, z: cos(k * T) * .05 } }; }, extra: () => ({ suelo: bulto(COFRE, 0, 3.9, 2.4, 11, 7.8, 9) }) }];
 export const ANCHO = 40, ALTO = 50, PISO = 5; // medidas del cuadro, en píxeles de skin
 
 const girar = ([x, y, z]: V, g: Giro): V => { let c = cos(g.x ?? 0), s = -sin(g.x ?? 0); /* x positivo: cabeza y torso hacia adelante, brazos y piernas hacia atrás */ [y, z] = [y * c - z * s, y * s + z * c]; c = cos(g.y ?? 0); s = sin(g.y ?? 0); [x, z] = [x * c + z * s, z * c - x * s]; c = cos(g.z ?? 0); s = sin(g.z ?? 0); [x, y] = [x * c - y * s, x * s + y * c]; return [x, y, z]; };
@@ -58,12 +76,13 @@ function trajeBasico(c1: string, c2: string): Tex {
   return { w: 64, h: 64, d: x.getImageData(0, 0, 64, 64).data };
 }
 const LUZ = [1, .72, .8, .86, 1.08, .55];
-function cuadro(px: Uint8ClampedArray, W: number, x0: number, y0: number, e: number, partes: ReturnType<typeof cuerpo>, m: Mascara | null, p: Pose, yaw: number) {
+function cuadro(px: Uint8ClampedArray, W: number, x0: number, y0: number, e: number, partes: ReturnType<typeof cuerpo>, m: Mascara | null, p: Pose, yaw: number, ex: { mano?: Cara[]; suelo?: Cara[]; aire?: Cara[] } = {}) {
   const w = ANCHO * e, h = ALTO * e, zb = new Float32Array(w * h).fill(1e9), cy = cos(yaw + (p.giro ?? 0)), sy = sin(yaw + (p.giro ?? 0)), pitch = .16, cp = cos(pitch), sp = sin(pitch);
-  const mundo = (q: V, arriba: boolean): V => { let [x, y, z] = q; if (arriba && p.inclina) [, y, z] = ((a: V): V => [a[0], a[1] + 12, a[2]])(girar([x, y - 12, z], { x: p.inclina })); if (p.ladea) { const c = cos(p.ladea), s = sin(p.ladea); [x, y] = [x * c - y * s, x * s + y * c]; } y += p.alto ?? 0; x += p.lado ?? 0; const X = x * cy + z * sy, Z = z * cy - x * sy; return [(X + ANCHO / 2) * e, (ALTO - PISO - (y * cp - Z * sp)) * e, Z * cp + y * sp]; };
-  for (const k of ['torso', 'pd', 'pi', 'bd', 'bi', 'cabeza'] as const) { const { eje, caras } = partes[k], g: Giro = (k === 'torso' ? undefined : p[k]) ?? {}, arriba = k !== 'pd' && k !== 'pi';
-    const pon = (q: V) => { const r = girar([q[0] - eje[0], q[1] - eje[1], q[2] - eje[2]], g); return mundo([r[0] + eje[0], r[1] + eje[1], r[2] + eje[2]], arriba); };
-    for (const c of k === 'cabeza' && m ? [...caras, ...m.caras] : caras) {
+  const mundo = (q: V, arriba: boolean): V => { let [x, y, z] = q; if (arriba && p.inclina) [, y, z] = ((a: V): V => [a[0], a[1] + 12, a[2]])(girar([x, y - 12, z], { x: p.inclina })); if (p.voltea) [x, y, z] = ((a: V): V => [a[0], a[1] + 16, a[2]])(girar([x, y - 16, z], { x: p.voltea })); if (p.rueda) [x, y, z] = ((a: V): V => [a[0], a[1] + 16, a[2]])(girar([x, y - 16, z], { z: -p.rueda })); if (p.ladea) { const c = cos(p.ladea), s = sin(p.ladea); [x, y] = [x * c - y * s, x * s + y * c]; } y += p.alto ?? 0; x += p.lado ?? 0; const X = x * cy + z * sy, Z = z * cy - x * sy; return [(X + ANCHO / 2) * e, (ALTO - PISO - (y * cp - Z * sp)) * e, Z * cp + y * sp]; };
+  const suelo = (q: V): V => { const X = q[0] * cy + q[2] * sy, Z = q[2] * cy - q[0] * sy; return [(X + ANCHO / 2) * e, (ALTO - PISO - (q[1] * cp - Z * sp)) * e, Z * cp + q[1] * sp]; }, aire = (q: V): V => [(q[0] + ANCHO / 2) * e, (ALTO - PISO - q[1]) * e, q[2]];
+  for (const k of ['torso', 'pd', 'pi', 'bd', 'bi', 'cabeza', 'suelo', 'aire'] as const) { const { eje, caras } = k === 'suelo' || k === 'aire' ? { eje: [0, 0, 0] as V, caras: ex[k] ?? [] } : partes[k], g: Giro = (k === 'torso' || k === 'suelo' || k === 'aire' ? undefined : p[k]) ?? {}, arriba = k !== 'pd' && k !== 'pi';
+    const pon = k === 'suelo' ? suelo : k === 'aire' ? aire : (q: V) => { const r = girar([q[0] - eje[0], q[1] - eje[1], q[2] - eje[2]], g); return mundo([r[0] + eje[0], r[1] + eje[1], r[2] + eje[2]], arriba); };
+    for (const c of k === 'cabeza' && m ? [...caras, ...m.caras] : k === 'bd' && ex.mano ? [...caras, ...ex.mano] : caras) {
       const A = pon(c.o), B = pon([c.o[0] + c.u[0], c.o[1] + c.u[1], c.o[2] + c.u[2]]), C = pon([c.o[0] + c.v[0], c.o[1] + c.v[1], c.o[2] + c.v[2]]), ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2], det = ux * vy - uy * vx; if (abs(det) < 1e-4) continue;
       const xs = [A[0], B[0], C[0], B[0] + vx], ys = [A[1], B[1], C[1], B[1] + vy], xa = max(0, Math.floor(Math.min(...xs))), xb = Math.min(w - 1, Math.ceil(max(...xs))), ya = max(0, Math.floor(Math.min(...ys))), yb = Math.min(h - 1, Math.ceil(max(...ys))), l = LUZ[c.n], [tu, tv, tw, th] = c.uv, t = c.tex;
       for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
@@ -81,7 +100,7 @@ export function tira(anim: number, mascara: number, skin: string | null, c1: str
   const p = turno.then(async () => {
     const A = ANIM[anim]!, [m, i] = await Promise.all([leerMascara(mascara), skin ? cargar(skin).catch(() => null) : null]), partes = cuerpo(i ? pixeles(i, i.naturalWidth, i.naturalHeight) : trajeBasico(c1, c2)), filas = A.anda ? [-.95, .95] : [0];
     const c = document.createElement('canvas'); c.width = ANCHO * ESCALA * A.cuadros; c.height = ALTO * ESCALA * filas.length; const x = c.getContext('2d')!, d = x.createImageData(c.width, c.height);
-    for (let f = 0; f < filas.length; f++) { for (let n = 0; n < A.cuadros; n++) cuadro(d.data, c.width, n * ANCHO * ESCALA, f * ALTO * ESCALA, ESCALA, partes, m, A.pose(n / A.cuadros), filas[f]); await new Promise((ok) => setTimeout(ok)); }
+    for (let f = 0; f < filas.length; f++) { for (let n = 0; n < A.cuadros; n++) cuadro(d.data, c.width, n * ANCHO * ESCALA, f * ALTO * ESCALA, ESCALA, partes, m, A.pose(n / A.cuadros), filas[f], A.extra?.(n / A.cuadros)); await new Promise((ok) => setTimeout(ok)); }
     x.putImageData(d, 0, 0); const u = c.toDataURL('image/png'); c.width = c.height = 0; return u; // toBlob espera a que el teléfono esté desocupado, y con tarjetas animadas eso tarda
   });
   turno = p.catch(() => '');
