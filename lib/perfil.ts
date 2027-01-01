@@ -20,8 +20,10 @@ const cualMascara = (nombre: string | null, id: number | null): string | null =>
 export const numeroMascara = (nombre: string | null, id: number | null) => NOMBRES.indexOf(cualMascara(nombre, id) ?? '');
 
 /** La máscara sola como imagen, en pixel art y con medidas fijas para que cualquier navegador la muestre. */
-export async function imagenMascara(id: number) {
-  const [f] = await bd()`select i.id, i.nombre from tacoland.asignacion_identidad a join tacoland.identidades i on i.id = a.identidad_id where a.participante_id = ${id}`;
+export const imagenMascara = async (id: number) => pintar((await bd()`select i.id, i.nombre from tacoland.asignacion_identidad a join tacoland.identidades i on i.id = a.identidad_id where a.participante_id = ${id}`)[0]);
+/** La misma imagen buscando por identidad; solo de las que ya tienen dueño. */
+export const imagenDeIdentidad = async (id: number) => pintar((await bd()`select i.id, i.nombre from tacoland.identidades i where i.id = ${id} and exists (select 1 from tacoland.asignacion_identidad a where a.identidad_id = i.id)`)[0]);
+function pintar(f: any) {
   const cual = f ? cualMascara(f.nombre, f.id) : null;
   if (!cual) throw new Aviso('SIN_MASCARA', 404, 'Sin máscara todavía.');
   const px: { x: number; y: number; color: string }[] = mascara(cual), xs = px.map((q) => q.x), ys = px.map((q) => q.y), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x + 1, h = Math.max(...ys) - y + 1;
@@ -38,7 +40,7 @@ export async function perfilDe(id: number): Promise<Perfil> {
          from tacoland.participantes q left join tacoland.perfiles f on f.participante_id = q.id
          left join tacoland.asignacion_identidad ai on ai.participante_id = q.id left join tacoland.identidades i on i.id = ai.identidad_id where q.id = ${id}`,
     bd()`select id::int, motivo, efecto, porcentaje, monto::float8, creada_en, hasta, (hasta is null or hasta > tacoland.reloj()) as activa, ceil(extract(epoch from hasta - tacoland.reloj()))::float8 as faltan from tacoland.sanciones where participante_id = ${id} order by (hasta is null or hasta > tacoland.reloj()) desc, id desc`,
-    bd()`select tipo, numero from tacoland.adornos where participante_id = ${id}`, bd()`select id, item, precio::float8 from tacoland.productos where activo and item like 'deco:%'`, bd()`select tienda_abierta or tacoland.es_prueba(${id}) as tienda_abierta from tacoland.economia where id = 1`]);
+    bd()`select tipo, numero from tacoland.adornos where participante_id = ${id}`, bd()`select id, item, precio::float8 from tacoland.productos where activo and item ~ '^deco:(marco|fondo)_'`, bd()`select tienda_abierta or tacoland.es_prueba(${id}) as tienda_abierta from tacoland.economia where id = 1`]);
   const { identidad_id, identidad, ...resto } = p;
   const de = (t: 'marco' | 'fondo') => [...Array(GRATIS[t]).keys(), ...mios.filter((x) => x.tipo === t).map((x) => x.numero)];
   return { ...resto, sanciones, adornos: { abierta: e.tienda_abierta, mios: { marco: de('marco'), fondo: de('fondo') }, venta: Object.fromEntries(venta.map((x) => [x.item.slice(5), { id: x.id, precio: x.precio }])) }, mascara: !!cualMascara(identidad, identidad_id) } as unknown as Perfil;

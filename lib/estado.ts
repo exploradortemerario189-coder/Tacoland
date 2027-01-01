@@ -7,7 +7,7 @@ export type Pieza = { nombre: string; bando: string; lema: string; descripcion: 
 export type Estado = {
   codigo: string; bloque: string; etapa: Etapa; finalizado_en: string | null;
   pieza: Pieza | null; identidad: { nombre: string; asignada_en: string; genero: 'hombre' | 'mujer' | null } | null; habitacion: { numero: number; confirmada_en: string } | null;
-  abierto: { acceso: boolean; pieza: boolean; identidad: boolean; habitacion: boolean }; modalidad: 'oculta' | 'aleatoria' | 'preasignada'; mensajes: Mensajes;
+  abierto: { acceso: boolean; pieza: boolean; identidad: boolean; habitacion: boolean }; propuestas: number; modalidad: 'oculta' | 'aleatoria' | 'preasignada'; mensajes: Mensajes;
 };
 
 /** Solo consulta filas del participante de la sesión; el navegador nunca envía de quién quiere los datos. */
@@ -19,7 +19,7 @@ export async function estadoDe(id: number): Promise<Estado> {
       case when ai.participante_id is null then null else jsonb_build_object('nombre', i.nombre, 'asignada_en', ai.asignada_en, 'genero', ai.genero) end as identidad,
       case when ah.participante_id is null then null else jsonb_build_object('numero', ah.numero, 'confirmada_en', ah.confirmada_en) end as habitacion,
       jsonb_build_object('acceso', c.acceso_habilitado, 'pieza', c.etapa_piezas, 'identidad', c.etapa_identidades, 'habitacion', c.etapa_habitaciones) as abierto,
-      c.modalidad_piezas as modalidad, c.mensajes
+      (select count(*)::int from tacoland.propuestas where para = p.id) as propuestas, c.modalidad_piezas as modalidad, c.mensajes
     from tacoland.participantes p cross join tacoland.configuracion c
     left join tacoland.asignacion_pieza ap on ap.participante_id = p.id left join tacoland.tipos_pieza t on t.id = ap.tipo_id
     left join tacoland.asignacion_identidad ai on ai.participante_id = p.id left join tacoland.identidades i on i.id = ai.identidad_id

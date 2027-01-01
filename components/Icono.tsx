@@ -1,4 +1,5 @@
 import { dibujarMarco } from '@/lib/marcos';
+import { urlFondo, urlMarco } from './Tarjeta';
 // Dibujitos propios en pixel art. a, A y l son el color del artículo, su sombra y su brillo; lo demás son colores fijos.
 const FIJO: Record<string, string> = { c: '#8a5a2e', C: '#5f3a1b', g: '#c9ced6', G: '#8b929d', o: '#f2c63c', O: '#c8862c', w: '#fff6e0', n: '#2b1a18', v: '#4f9a4b', V: '#2f6b35' };
 const D = {
@@ -57,6 +58,7 @@ const mezcla = (c: string, con: number, k: number) => '#' + [1, 3, 5].map((i) =>
 // Un solo trazo por color: la tienda enseña muchos a la vez
 const TRAZOS = Object.fromEntries(Object.entries(D).map(([k, d]) => { const t: Record<string, string> = {}; d.split('/').forEach((f, y) => { for (let x = 0; x < f.length; ) { const c = f[x]; let w = 1; while (f[x + w] === c) w++; if (c !== '.') t[c] = (t[c] ?? '') + `M${x} ${y}h${w}v1.02h-${w}z`; x += w; } }); return [k, Object.entries(t)]; }));
 export default function Icono({ item, tono = '#a87b4a' }: { item: string; tono?: string | null }) {
+  if (/^deco:t(marco|fondo)_/.test(item)) { const [, k, n] = /^deco:t(marco|fondo)_(\d+)$/.exec(item)!; return <img className="foto-ropa" style={{ objectFit: 'contain' }} src={k === 'marco' ? urlMarco(Number(n), '#8a1a2e', '#e8ab35') : Number(n) < 100 ? `/tarjetas/ver-${n}.webp` : urlFondo(Number(n))} alt="" width={300} height={125} loading="lazy" />; }
   const deco = /^deco:(marco|fondo)_(\d+)$/.exec(item);
   if (deco) return deco[1] === 'fondo' ? <img className="foto-ropa" src={`/fondos/mini-${deco[2]}.webp`} alt="" width={180} height={240} loading="lazy" /> : <svg viewBox="-190 -190 380 380" aria-hidden="true" dangerouslySetInnerHTML={{ __html: dibujarMarco(Number(deco[2]), 0) }} />;
   const b = tono ?? '#a87b4a', c: Record<string, string> = { ...FIJO, a: b, A: mezcla(b, 0, .3), l: mezcla(b, 255, .28) };

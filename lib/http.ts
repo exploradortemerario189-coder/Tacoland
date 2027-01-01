@@ -32,6 +32,16 @@ const TEXTOS: Record<string, string> = {
   SANCION_TIENDA: 'Tienes una sanción: por ahora no puedes comprar en la tienda.',
   YA_LO_TIENES: 'Ese ya es tuyo.',
   SIN_DINERO: 'No te alcanza el dinero.',
+  // registro civil
+  PAGO_INVALIDO: 'Elige cuánto pagas tú, sin pasarte del precio.',
+  PERSONA_INVALIDA: 'Esa persona no está disponible.',
+  YA_CASADO: 'Ya tienes pareja.',
+  PERSONA_CASADA: 'Esa persona ya se casó.',
+  YA_TE_PROPUSO: 'Esa persona ya te hizo una propuesta: contéstala aquí mismo.',
+  NO_SON_PAREJA: 'Ya no están casados.',
+  SIN_PROPUESTA: 'Esa propuesta ya no existe.',
+  PROPUESTA_VIEJA: 'El precio cambió después de esta propuesta. Pide que te la envíe otra vez.',
+  PAREJA_SIN_DINERO: 'A la otra persona no le alcanza el dinero para su parte.',
   // administración
   CATALOGO_BLOQUEADO: 'El catálogo quedó cerrado al asignarse la primera identidad.',
   INVENTARIO_BLOQUEADO: 'El inventario quedó cerrado al confirmarse la primera pieza.',

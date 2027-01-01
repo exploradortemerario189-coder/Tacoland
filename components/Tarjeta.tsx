@@ -1,0 +1,50 @@
+'use client';
+import { memo, useEffect, useRef, type CSSProperties } from 'react';
+import { EFECTOS, FONDOS_T, type Tarjeta as Datos } from '@/lib/tarjetas';
+
+const sin = (h: string) => h.replace('#', ''), img = (q: string) => `/api/civil/imagen?${q}`;
+export const urlMarco = (m: number, a: string, b: string) => img(`marco=${m}&a=${sin(a)}&b=${sin(b)}`);
+export const urlFondo = (f: number) => (f < 100 ? `/tarjetas/${f}.webp` : img(`fondo=${f}`));
+export const urlMini = (f: number, minis: Record<number, string> = {}) => (f < 100 ? `/tarjetas/mini-${f}.webp` : minis[f] ?? '');
+export const urlMascara = (id: number, nombre: string) => img(`mascara=${id}&v=${encodeURIComponent(nombre)}`);
+
+// Cada efecto: dibujo (1 y 2 son los colores de la tarjeta), cómo se mueve, cuántos y de qué tamaño
+type Ef = { d: (a: string, b: string, i: number) => string; va: 'sube' | 'cae' | 'titila' | 'vaga' | 'cruza' | 'nada' | 'fugaz'; n: number; t: [number, number]; s: [number, number] };
+const p = (d: string, f: string, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, borde = 'stroke="#1a0a14" stroke-opacity=".55" stroke-width="1.2"';
+const EF: (Ef | null)[] = [null,
+  { va: 'sube', n: 14, t: [7, 20], s: [6, 11], d: (_, b) => `<circle cx="12" cy="12" r="10" fill="${b}" fill-opacity=".22" stroke="#fff" stroke-opacity=".85" stroke-width="1.4"/><path d="M6 9a7 7 0 0 1 5-4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` },
+  { va: 'cae', n: 14, t: [9, 17], s: [7, 12], d: (_, b, i) => p('M12 22C2 17 3 6 10 2l2 3 2-3c7 4 8 15-2 20Z', i % 3 ? '#ffd3e2' : b, borde) + p('M12 20V9', 'none', 'stroke="#d8688f" stroke-width="1"') },
+  { va: 'titila', n: 16, t: [7, 20], s: [1.8, 4], d: (_, b, i) => p('M12 0Q13 11 24 12 13 13 12 24 11 13 0 12 11 11 12 0Z', i % 2 ? '#fffbe6' : b) },
+  { va: 'sube', n: 12, t: [10, 20], s: [6, 10], d: (a, b, i) => p('M12 21C-4 10 4 0 12 7 20 0 28 10 12 21Z', [b, '#ff6d8d', a][i % 3], borde) + p('M7 8q1-3 4-2', 'none', 'stroke="#fff" stroke-width="1.6" stroke-linecap="round"') },
+  { va: 'cae', n: 22, t: [4, 13], s: [6, 13], d: (_, _b, i) => (i % 3 ? '<circle cx="12" cy="12" r="9" fill="#fff" fill-opacity=".9"/>' : p('M12 1V23M2.500 6.500 21.500 17.500M21.500 6.500 2.500 17.500M9 3l3 3 3-3M9 21l3-3 3 3', 'none', 'stroke="#fff" stroke-width="1.700" stroke-linecap="round"')) },
+  { va: 'vaga', n: 13, t: [9, 18], s: [5, 10], d: (_, b) => `<defs><radialGradient id="g"><stop offset=".12" stop-color="#fffde0"/><stop offset=".3" stop-color="${b}"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient></defs><circle cx="12" cy="12" r="12" fill="url(#g)"/>` },
+  { va: 'cae', n: 12, t: [12, 21], s: [7, 12], d: (a, b, i) => p('M12 23C3 18 3 8 12 1 21 8 21 18 12 23Z', [b, '#7fc25a', '#e08a3a', a][i % 4], borde) + p('M12 22V5M12 11 8 8M12 11l4-3M12 16l-4-3M12 16l4-3', 'none', 'stroke="#1a0a14" stroke-opacity=".5" stroke-width="1"') },
+  { va: 'cae', n: 9, t: [15, 26], s: [9, 15], d: (_, b, i) => p('M6 23C2 13 6 3 17 1 20 9 15 17 8 19Z', i % 2 ? '#fff8ea' : b, borde) + p('M6 23Q9 11 16 3M9 15l5-1M10 11l5-2', 'none', 'stroke="#1a0a14" stroke-opacity=".45" stroke-width="1"') },
+  { va: 'cae', n: 26, t: [9, 16], s: [1.1, 2], d: () => p('M12 2V22', 'none', 'stroke="#dff2ff" stroke-opacity=".75" stroke-width="1.700" stroke-linecap="round"') },
+  { va: 'cae', n: 22, t: [7, 12], s: [4, 8], d: (a, b, i) => (i % 2 ? `<rect x="6" y="3" width="11" height="17" rx="1" fill="${[a, b, '#ff6d8d', '#5ad0e6', '#ffe06a'][i % 5]}"/>` : `<circle cx="12" cy="12" r="8" fill="${[b, '#5ad0e6', a, '#ffe06a', '#9fe07a'][i % 5]}"/>`) },
+  { va: 'sube', n: 10, t: [13, 23], s: [7, 12], d: (_, b, i) => p(i % 2 ? 'M9 18V4L21 1V15A4 3.400 0 1 1 18 12V6L12 7.500V19A4 3.400 0 1 1 9 16Z' : 'M10 17V2C12 6 19 6 17 13 16 10 14 9 13 9V19A4.500 3.700 0 1 1 10 15.500Z', i % 3 ? b : '#fffbe6', borde) },
+  { va: 'vaga', n: 8, t: [14, 24], s: [8, 14], d: (a, b, i) => p('M12 11C6-2-2 3 1 10 3 14 8 14 12 12 16 14 21 14 23 10 26 3 18-2 12 11Z', i % 2 ? b : '#ffd3e2', borde) + p('M12 12C6 12 3 17 6 21 9 23 12 18 12 13 12 18 15 23 18 21 21 17 18 12 12 12Z', i % 2 ? '#fff2c8' : a, borde) + p('M12 8V19', 'none', 'stroke="#1a0a14" stroke-width="1.800" stroke-linecap="round"') },
+  { va: 'cruza', n: 8, t: [16, 30], s: [13, 24], d: (a, b, i) => p('M2 12C7 5 15 5 19 12 15 19 7 19 2 12Z', i % 2 ? b : '#ffb35c', borde) + p('M18 12 24 6 23 12 24 18Z', i % 2 ? a : '#ff7a4c', borde) + p('M10 7Q13 12 10 17', 'none', 'stroke="#fff" stroke-opacity=".8" stroke-width="1.500"') + '<circle cx="6" cy="11" r="1.400" fill="#1a0a14"/>' },
+  { va: 'fugaz', n: 6, t: [46, 90], s: [5, 10], d: (_, b) => `<defs><linearGradient id="g"><stop stop-color="#fff"/><stop offset=".25" stop-color="${b}"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></linearGradient></defs>` + p('M0 12 4 10.800 24 12 4 13.200Z', 'url(#g)') + '<circle cx="2.500" cy="12" r="1.800" fill="#fff"/>' }];
+const azar = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+const Efecto = memo(({ n, a, b }: { n: number; a: string; b: string }) => { const e = EF[n]; return !e ? null : <div className={`tj-ef ${e.va}`} aria-hidden="true">{Array.from({ length: e.n }, (_, i) => { const t = e.t[0] + (e.t[1] - e.t[0]) * azar(i, 1), s = e.s[0] + (e.s[1] - e.s[0]) * azar(i, 2);
+  return <i key={i} style={{ '--x': `${azar(i, 3) * 100}%`, '--y': `${azar(i, 4) * 92}%`, '--t': `${t}px`, '--s': `${s}s`, '--r': `${-s * azar(i, 5)}s`, '--g': `${azar(i, 6) * 360}deg`, '--v': `${(azar(i, 7) - .5) * 90}px`, backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${e.d(a, b, i)}</svg>`)}")` } as CSSProperties} />; })}</div>; });
+Efecto.displayName = 'Efecto';
+
+export const nombreEfecto = (n: number) => EFECTOS[n];
+const Argollas = () => <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" strokeWidth="3.400"><circle cx="12" cy="19" r="7.500" stroke="currentColor" /><circle cx="20.500" cy="19" r="7.500" stroke="currentColor" opacity=".72" /></g><path d="M8.500 8 10.500 5.500h3L15.500 8 12 11.500Z" fill="currentColor" /></svg>;
+const Luna = () => <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4A12.500 12.500 0 1 0 28.500 20 10 10 0 0 1 20 4Z" fill="currentColor" /></svg>;
+
+export type Pareja = { id: number; nombre: string } | null;
+/** Lo que se ve de cada persona en el registro civil. Solo se mueve mientras está en pantalla. */
+export default function Tarjeta({ nombre, mascara, estado, pareja, t, minis, grande, children }: { nombre: string; mascara: string; estado: string; pareja: Pareja; t: Datos; minis?: Record<number, string>; grande?: boolean; children?: React.ReactNode }) {
+  const ref = useRef<HTMLElement>(null), marco = urlMarco(t.marco, t.color1, t.color2);
+  useEffect(() => { const o = new IntersectionObserver(([e]) => ref.current?.classList.toggle('lejos', !e.isIntersecting), { rootMargin: '80px' }); o.observe(ref.current!); return () => o.disconnect(); }, []);
+  return <article ref={ref} className={`tj m${t.movimiento}${grande ? ' grande' : ''}${pareja ? ' casada' : ''}`} style={{ '--c1': t.color1, '--c2': t.color2 } as CSSProperties}>
+    {t.fondo > 0 && <img className="tj-atras" src={urlMini(t.fondo, minis)} alt="" />}
+    <div className="tj-banner"><div className="tj-fondo">{t.fondo > 0 ? <img src={urlFondo(t.fondo)} alt={t.fondo < 100 ? '' : ''} title={FONDOS_T[t.fondo]} loading="lazy" decoding="async" /> : <b />}<Efecto n={t.efecto} a={t.color1} b={t.color2} /></div>
+      <img className="tj-marco" src={marco} alt="" width={840} height={420} loading="lazy" decoding="async" />{t.movimiento > 0 && <div className="tj-luz" style={{ maskImage: `url("${marco}")`, WebkitMaskImage: `url("${marco}")` }}><i /></div>}</div>
+    <div className="tj-pie"><div className="tj-cara"><i /><span><img src={mascara} alt={`Máscara de ${nombre}`} loading="lazy" /></span><em>{pareja ? <Argollas /> : <Luna />}</em></div>
+      <div className="tj-dato"><h3>{nombre}</h3><p className="tj-estado"><span>{estado}</span>{pareja && <span>{pareja.nombre}</span>}</p></div></div>
+    {children && <div className="tj-mas">{children}</div>}</article>;
+}

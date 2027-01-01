@@ -1,5 +1,5 @@
 // Lo que comparten la tienda, el panel y el juego: categorías y cosas que nunca se venden.
-export const CATEGORIAS = [['color', 'Colores'], ['muebles', 'Muebles'], ['mod', 'Muebles del mod'], ['bloques', 'Bloques'], ['madera', 'Madera'], ['luz', 'Luces'], ['plantas', 'Plantas'], ['utilidad', 'Herramientas'], ['armas', 'Armas'], ['armadura', 'Armadura'], ['materiales', 'Materiales'], ['redstone', 'Redstone'], ['transporte', 'Transporte'], ['musica', 'Música'], ['marcos', 'Marcos del perfil'], ['fondos', 'Fondos del perfil'], ['otros', 'Otros']] as const;
+export const CATEGORIAS = [['color', 'Colores'], ['muebles', 'Muebles'], ['mod', 'Muebles del mod'], ['bloques', 'Bloques'], ['madera', 'Madera'], ['luz', 'Luces'], ['plantas', 'Plantas'], ['utilidad', 'Herramientas'], ['armas', 'Armas'], ['armadura', 'Armadura'], ['materiales', 'Materiales'], ['redstone', 'Redstone'], ['transporte', 'Transporte'], ['musica', 'Música'], ['marcos', 'Marcos del perfil'], ['fondos', 'Fondos del perfil'], ['tarjetas', 'Tarjetas del registro civil'], ['otros', 'Otros']] as const;
 export const nombreCategoria = (c: string) => CATEGORIAS.find((x) => x[0] === c)?.[1] ?? 'Otros';
 /** Decoración del perfil: el marco original y los tres primeros fondos son gratis; lo demás se compra. */
 export const GRATIS = { marco: 1, fondo: 3 } as const;

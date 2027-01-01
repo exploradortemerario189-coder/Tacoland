@@ -7,10 +7,11 @@ import Perfil, { prepararFoto } from './Perfil';
 import { cuanto, queHace } from '@/lib/sanciones';
 import Sanciones from './Sanciones';
 import TiendaAdmin from './TiendaAdmin';
+import CivilAdmin from './CivilAdmin';
 
 const hora = (d: string | null) => (d ? new Date(d).toLocaleString('es-GT', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const ETAPAS: Record<string, string> = { invitacion: 'Invitación', escenario: 'Escenario', pieza: 'Eligiendo pieza', significado: 'Pieza revelada', identidad: 'Identidad revelada', habitacion: 'Eligiendo habitación', final: 'Credencial final' };
-const TABS = ['Resumen', 'Participantes', 'Perfiles', 'Tienda', 'Sanciones', 'Piezas', 'Identidades', 'Habitaciones', 'Configuración', 'Historial'] as const;
+const TABS = ['Resumen', 'Participantes', 'Perfiles', 'Tienda', 'Registro civil', 'Sanciones', 'Piezas', 'Identidades', 'Habitaciones', 'Configuración', 'Historial'] as const;
 export type Enviar = (accion: string, cuerpo: any, ok?: string) => Promise<boolean>;
 
 type Ver = (id: number) => void;
@@ -37,7 +38,7 @@ export default function Direccion() {
     <nav aria-label="Secciones">{TABS.map((t) => <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setMsj(null); }}>{t}</button>)}</nav>
     <main>
       {msj && <p role="status" className={msj.mal ? 'mal' : 'bien'}>{msj.t}</p>}
-      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} ver={ver} />}{tab === 'Perfiles' && <Perfiles d={d} enviar={enviar} ver={ver} />}{tab === 'Tienda' && <TiendaAdmin d={d} enviar={enviar} />}{tab === 'Sanciones' && <Sanciones d={d} enviar={enviar} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
+      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} ver={ver} />}{tab === 'Perfiles' && <Perfiles d={d} enviar={enviar} ver={ver} />}{tab === 'Tienda' && <TiendaAdmin d={d} enviar={enviar} />}{tab === 'Registro civil' && <CivilAdmin enviar={enviar} />}{tab === 'Sanciones' && <Sanciones d={d} enviar={enviar} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
       {tab === 'Habitaciones' && <Habitaciones d={d} />}{tab === 'Configuración' && <Configuracion d={d} enviar={enviar} />}{tab === 'Historial' && <Historial d={d} />}
     </main></div></>;
 }

@@ -7,6 +7,8 @@ import { bd } from '@/lib/bd';
 import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCookie, revisarIp, ruta } from '@/lib/http';
 import { cifrar, huella, nuevoToken, verificar } from '@/lib/cripto.mjs';
 import { combinar, MENSAJES } from '@/lib/mensajes';
+import { civilDe } from '@/lib/civil';
+import { PRECIO_T } from '@/lib/tarjetas';
 import { estadoDe } from '@/lib/estado';
 import { imagenMascara, leerDatos, leerFoto, leerHistoria, perfilDe, respuestaFoto } from '@/lib/perfil';
 export const dynamic = 'force-dynamic';
@@ -66,6 +68,13 @@ export const GET = ruta(async (req, ctx) => {
     return json({ participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, perfiles, sanciones, economia, compras, cuartos, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
   }
   if (accion === 'productos') return json(await sql`select id, nombre, item, cantidad, precio::float8, existencias, activo, coalesce(nullif(grupo, ''), nombre) as grupo, variante, tono, categoria from tacoland.productos order by grupo, precio, variante`);
+  if (accion === 'civil') {
+    const [civil, matrimonios, fondos] = await Promise.all([civilDe(0),
+      sql`select m.id::int, m.en, m.fin, m.pago_a::float8, m.pago_b::float8, coalesce(ia.nombre, pa.codigo) as a, coalesce(ib.nombre, pb.codigo) as b from tacoland.matrimonios m join tacoland.participantes pa on pa.id = m.a join tacoland.participantes pb on pb.id = m.b
+          left join tacoland.asignacion_identidad aa on aa.participante_id = m.a left join tacoland.identidades ia on ia.id = aa.identidad_id left join tacoland.asignacion_identidad ab on ab.participante_id = m.b left join tacoland.identidades ib on ib.id = ab.identidad_id where not m.prueba order by m.id desc`,
+      sql`select f.id, x.id as producto, x.nombre, x.precio::float8, x.activo, (select count(*)::int from tacoland.adornos a where a.tipo = 'tfondo' and a.numero = f.id) as duenos from tacoland.fondos_tarjeta f left join tacoland.productos x on x.item = 'deco:tfondo_' || f.id order by f.id desc`]);
+    return json({ civil, matrimonios, fondos });
+  }
   if (accion === 'carta') {
     const [c] = await sql`select mime, datos from tacoland.imagenes_carta where tipo_id = ${req.nextUrl.searchParams.get('id') ?? ''}`;
     if (!c) throw new Aviso('CARTA_INVALIDA', 404);
@@ -93,7 +102,7 @@ export const GET = ruta(async (req, ctx) => {
 
 export const POST = ruta(async (req, ctx) => {
   const { accion } = await ctx.params;
-  const b = await cuerpo(req, accion === 'perfil' ? 700_000 : undefined), sql = bd();
+  const b = await cuerpo(req, accion === 'perfil' || accion === 'fondo_tarjeta' ? 700_000 : undefined), sql = bd();
   if (accion === 'ingresar') {
     const a = await clave(String(b.usuario ?? ''), String(b.clave ?? ''), ipDe(req));
     const t = nuevoToken();
@@ -209,6 +218,32 @@ export const POST = ruta(async (req, ctx) => {
       else throw new Aviso('INVALIDO', 400, 'Nada que guardar.');
       await anotar(yo.usuario, 'productos editados', { cuantos: r.count, ...(cat && { categoria: cat }), ...(b.precio !== undefined && { precio: Number(b.precio) }), ...(b.porcentaje !== undefined && { porcentaje: Number(b.porcentaje) }), ...(typeof b.activo === 'boolean' && { activo: b.activo }) });
       return json({ ok: true });
+    }
+    case 'fondo_tarjeta': {
+      if (b.borrar) {
+        const id = Number(b.borrar) | 0;
+        // Si alguien ya lo compró, solo sale de la venta: lo que se paga no se pierde
+        const queda = await sql.begin(async (tx) => {
+          const usado = (await tx`select 1 from tacoland.adornos where tipo = 'tfondo' and numero = ${id} limit 1`).length > 0;
+          if (usado) await tx`update tacoland.productos set activo = false where item = ${'deco:tfondo_' + id}`;
+          else { await tx`delete from tacoland.productos where item = ${'deco:tfondo_' + id}`; await tx`delete from tacoland.fondos_tarjeta where id = ${id}`; }
+          return usado;
+        });
+        await anotar(yo.usuario, queda ? 'fondo de tarjeta fuera de venta' : 'fondo de tarjeta borrado', { fondo: id }); return json({ ok: true, queda });
+      }
+      const nombre = String(b.nombre ?? '').trim(), precio = b.precio === undefined ? PRECIO_T.tfondo : b.precio === '' ? NaN : Number(b.precio), mini = String(b.mini ?? '');
+      if (!nombre || nombre.length > 40) throw new Aviso('INVALIDO', 400, 'Ponle un nombre al fondo, con 40 letras como máximo.');
+      if (!Number.isInteger(precio) || precio < 0 || precio > 1e9) throw new Aviso('INVALIDO', 400, 'El precio va en números enteros, sin puntos ni comas.');
+      if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(mini) || mini.length > 4000) throw new Aviso('FOTO', 400, 'Esa imagen no se pudo leer. Prueba con otra.');
+      const f = leerFoto(b.imagen), id = await sql.begin(async (tx) => {
+        const [x] = await tx`insert into tacoland.fondos_tarjeta (datos, mime, mini) values (${f.datos}, ${f.mime}, ${mini}) returning id`;
+        await tx`insert into tacoland.productos (item, nombre, grupo, variante, tono, categoria, precio) values (${'deco:tfondo_' + x.id}, ${nombre}, ${nombre}, '', '#4a2a9c', 'tarjetas', ${precio})`; return x.id;
+      });
+      await anotar(yo.usuario, 'fondo de tarjeta agregado', { fondo: id, nombre, precio }); return json({ ok: true });
+    }
+    case 'boda': {
+      const n = b.precio === '' ? NaN : Number(b.precio); if (!Number.isInteger(n) || n < 0 || n > 1e9) throw new Aviso('INVALIDO', 400, 'El precio va en números enteros, sin puntos ni comas.');
+      await sql`update tacoland.economia set precio_boda = ${n} where id = 1`; await anotar(yo.usuario, 'precio de boda y divorcio', { precio: n }); return json({ ok: true });
     }
     case 'devolver': {
       const [r] = await sql`select tacoland.devolver(${Number(b.compra) || 0}) as bien`;
