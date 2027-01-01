@@ -24,5 +24,8 @@ export const EFECTOS = ['Ninguno', 'Burbujas', 'Pétalos', 'Estrellas', 'Corazon
 export const ANIMACIONES = ['Sin personaje', 'Caminata', 'Corriendo', 'Ninja', 'Acrobacias', 'Saludando', 'Lanzando besos', 'Levitando', 'Sentado'] as const;
 /** Cómo se enseñan en la lista; el número de cada una no cambia porque queda guardado. */
 export const ORDEN_ANIM = [3, 7, 1, 8, 2, 5, 4, 6, 0];
+/** Lo que hacen juntos quienes están casados; los dibujos están en lib/parejas.ts, en el mismo orden. */
+export const JUNTOS = ['Cada quien lo suyo', 'Casándose', 'Beso', 'Paseando', 'En una cita', 'Cita en el cine', 'Picnic'] as const;
+export const ORDEN_JUNTOS = [1, 2, 3, 4, 5, 6, 0];
 export const DEGRADADOS: [string, string, string][] = [['Vino y oro', '#8a1a2e', '#e8ab35'], ['Mar y limón', '#134a80', '#dcf963'], ['Hielo', '#1d6fb8', '#a8e6ff'], ['Uva', '#5a1f9c', '#e06ad0'], ['Realeza', '#4a2a9c', '#f0c030'], ['Algodón', '#a8326e', '#ffe0ee'], ['Atardecer', '#b8324e', '#ffb35c'], ['Coral', '#0f6a7a', '#ffb08a'], ['Selva', '#12573c', '#b8e86a'], ['Tinta', '#1c1a22', '#e6e2da'], ['Medianoche', '#10153c', '#8f9cff'], ['Fuego', '#7a1408', '#ff8a1c']];
-export type Tarjeta = { fondo: number; marco: number; color1: string; color2: string; movimiento: number; efecto: number; animacion: number };
+export type Tarjeta = { fondo: number; marco: number; color1: string; color2: string; movimiento: number; efecto: number; animacion: number; juntos: number };

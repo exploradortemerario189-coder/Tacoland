@@ -2,43 +2,51 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Civil as Datos, Persona, Propuesta } from '@/lib/civil';
 import { prepararSkin } from '@/lib/personaje';
-import { ANIMACIONES, DEGRADADOS, EFECTOS, FONDOS_T, MARCOS_T, MOVIMIENTOS, ORDEN_ANIM, type Tarjeta as T } from '@/lib/tarjetas';
+import { ANIMACIONES, DEGRADADOS, EFECTOS, FONDOS_T, JUNTOS, MARCOS_T, MOVIMIENTOS, ORDEN_ANIM, ORDEN_JUNTOS, type Tarjeta as T } from '@/lib/tarjetas';
 import { Aviso, Dialogo, pedir, useAccion } from './Espectaculo';
 import { Candado } from './Perfil';
 import Tarjeta, { urlFondo, urlMarco, urlMascara, urlSkin } from './Tarjeta';
 
 const cifra = (v: number) => v.toLocaleString('es-GT'), plano = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const solo = (p: Persona) => (p.genero === 'mujer' ? 'Soltera' : 'Soltero'), casado = (p: Persona) => (p.genero === 'mujer' ? 'Casada con' : 'Casado con');
+type Parte = 'todos' | 'boda' | 'mia';
+const PARTES: [Parte, string][] = [['todos', 'Participantes'], ['boda', 'Matrimonio'], ['mia', 'Mi tarjeta']];
 type Plan = { tipo: 'boda' | 'divorcio'; con: Persona };
 
 export default function Civil({ volver }: { volver: () => void }) {
-  const [d, setD] = useState<Datos | null>(null), [bien, setBien] = useState(''), [plan, setPlan] = useState<Plan | null>(null), [decora, setDecora] = useState(false), [q, setQ] = useState(''), [ver, setVer] = useState<'' | 'solteros' | 'casados'>('');
+  const [d, setD] = useState<Datos | null>(null), [bien, setBien] = useState(''), [plan, setPlan] = useState<Plan | null>(null), [parte, setParte] = useState<Parte>('todos'), [q, setQ] = useState(''), [ver, setVer] = useState<'' | 'solteros' | 'casados'>('');
   const { ocupado, error, setError, hacer } = useAccion(), [local, setLocal] = useState<Partial<T>>({}), pendiente = useRef<Partial<T>>({}), reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cargar = useCallback(async () => { try { setD(await pedir<Datos>('/api/civil')); } catch (e) { setError((e as Error).message); } }, [setError]);
   useEffect(() => { cargar(); const r = setInterval(() => { if (!document.hidden) cargar(); }, 12000); return () => clearInterval(r); }, [cargar]);
-  const gente = useMemo(() => new Map(d?.personas.map((p) => [p.id, p])), [d]), yo = d?.yo ? gente.get(d.yo) : undefined, pareja = yo?.pareja ? gente.get(yo.pareja) : undefined;
+  const gente = useMemo(() => new Map(d?.personas.map((p) => [p.id, p])), [d]), yo = d?.yo ? gente.get(d.yo) : undefined, pareja = yo?.pareja ? gente.get(yo.pareja) : undefined, mia = { ...yo?.tarjeta, ...local } as T;
   const mandar = (c: object, ok: string, luego?: () => void) => hacer(async () => { setBien(''); setD(await pedir<Datos>('/api/civil', c)); setBien(ok); luego?.(); });
   // Los cambios se ven al momento y se guardan juntos un instante después, para no mandar uno por cada tono del color
   const guardar = async () => { const c = pendiente.current; pendiente.current = {}; if (!Object.keys(c).length) return; try { setD(await pedir<Datos>('/api/civil', { accion: 'decorar', ...c })); setError(''); } catch (e) { setError((e as Error).message); await cargar(); } if (!Object.keys(pendiente.current).length) setLocal({}); };
   const cambiar = (c: Partial<T>) => { setBien(''); setLocal((x) => ({ ...x, ...c })); Object.assign(pendiente.current, c); clearTimeout(reloj.current); reloj.current = setTimeout(guardar, 450); };
   useEffect(() => () => { clearTimeout(reloj.current); guardar(); /* eslint-disable-next-line */ }, []);
-  const de = (p: Persona) => { const c = p.pareja ? gente.get(p.pareja) : undefined; return { nombre: p.nombre, mascara: urlMascara(p.id, p.nombre), numero: p.mascara, skin: urlSkin(p.id, p.skin), estado: c ? casado(p) : solo(p), pareja: c ?? null, minis: d!.minis }; };
+  const de = (p: Persona) => { const c = p.pareja ? gente.get(p.pareja) : undefined; return { nombre: p.nombre, mascara: urlMascara(p.id, p.nombre), numero: p.mascara, genero: p.genero, habitacion: p.habitacion, skin: urlSkin(p.id, p.skin), estado: c ? casado(p) : solo(p), pareja: c ?? null, minis: d!.minis }; };
   const recibidas = d?.propuestas.filter((x) => !x.mia) ?? [], enviadas = d?.propuestas.filter((x) => x.mia) ?? [], pedida = enviadas.find((x) => x.tipo === 'boda');
-  const lista = (d?.personas ?? []).filter((p) => p.id !== d!.yo && (!ver || (ver === 'casados') === !!p.pareja) && plano(p.nombre).includes(plano(q.trim())));
-  return <main className="civil"><header><button className="pf-b" onClick={volver}>Volver</button><h1>Registro civil</h1></header>
+  const lista = (d?.personas ?? []).filter((p) => (parte === 'boda' ? p.id !== d!.yo && !p.pareja : !ver || (ver === 'casados') === !!p.pareja) && (plano(p.nombre).includes(plano(q.trim())) || String(p.habitacion) === q.trim()));
+  const ir = (p: Parte) => { setParte(p); setQ(''); setBien(''); setError(''); scrollTo(0, 0); }, a = yo?.genero === 'mujer' ? 'a' : 'o';
+  const buscar = <><label className="oculto" htmlFor="cq">Buscar por identidad o habitación</label><input id="cq" className="busca" type="search" placeholder="Busca una identidad o habitación" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" /></>;
+  return <main className="civil"><header><button className="pf-b" onClick={volver}>Volver</button><h1>Participantes</h1></header>
+    <nav className="pasillos civil-partes" aria-label="Apartados">{PARTES.map(([k, n]) => <button key={k} aria-pressed={parte === k} onClick={() => ir(k)}>{n}{k === 'boda' && recibidas.length > 0 && <span className="cuenta" aria-label={`${recibidas.length} sin contestar`}>{recibidas.length}</span>}</button>)}</nav>
     {(error || bien) && !plan && <div className="civil-aviso">{bien && <p role="status">{bien}</p>}<Aviso>{error}</Aviso></div>}
-    {!d && !error && <p className="civil-nada">Abriendo el registro…</p>}
+    {!d && !error && <p className="civil-nada">Cargando a los participantes…</p>}
     {d && yo && <>
-      <div className={decora ? 'civil-mia decorando' : 'civil-mia'}><section className="civil-yo"><Tarjeta {...de(yo)} t={{ ...yo.tarjeta, ...local }} grande>
-        {!decora && <p>{pareja ? `Estás ${yo.genero === 'mujer' ? 'casada' : 'casado'} con ${pareja.nombre}.` : pedida ? `Esperas la respuesta de ${gente.get(pedida.persona)?.nombre}.` : `Estás ${yo.genero === 'mujer' ? 'soltera' : 'soltero'}. Para casarte, busca a alguien abajo y toca «Proponer matrimonio».`}</p>}
-        <div className="fila"><button className="pf-b" aria-expanded={decora} onClick={() => setDecora(!decora)}>{decora ? 'Terminar de decorar' : 'Decorar mi tarjeta'}</button>{!decora && pareja && !enviadas.some((x) => x.tipo === 'divorcio') && <button className="pf-b borde" onClick={() => { setError(''); setPlan({ tipo: 'divorcio', con: pareja }); }}>Divorciarme</button>}</div></Tarjeta></section>
-      {decora && <Decorar d={d} t={{ ...yo.tarjeta, ...local }} cambiar={cambiar} recargar={cargar} skin={!!yo.skin} ponerSkin={async (s) => setD(await pedir<Datos>('/api/civil', { accion: 'skin', skin: s }))} />}</div>
-      {recibidas.map((x) => <Recibida key={x.id} x={x} de={gente.get(x.persona)!} dinero={d.dinero} ocupado={ocupado} contestar={(acepta) => mandar({ accion: 'responder', propuesta: x.id, acepta }, !acepta ? 'Propuesta rechazada.' : x.tipo === 'boda' ? '¡Felicidades, ya están casados!' : 'El divorcio quedó registrado.')} />)}
-      {enviadas.map((x) => <section key={x.id} className="civil-carta"><img src={urlMascara(x.persona, gente.get(x.persona)!.nombre)} alt="" /><div><h2>{x.tipo === 'boda' ? `Le propusiste matrimonio a ${gente.get(x.persona)!.nombre}` : `Le pediste el divorcio a ${gente.get(x.persona)!.nombre}`}</h2><p>Cuando acepte, tú pagas {cifra(x.yo)} y {gente.get(x.persona)!.nombre} paga {cifra(x.otro)}.</p><div className="fila"><button className="pf-b borde" disabled={ocupado} onClick={() => mandar({ accion: 'cancelar', propuesta: x.id }, 'Propuesta cancelada.')}>Cancelar propuesta</button></div></div></section>)}
-      <section className="civil-lista"><h2>Estado civil de todos</h2><div className="civil-busca"><label className="oculto" htmlFor="cq">Buscar por identidad</label><input id="cq" className="busca" type="search" placeholder="Busca una identidad" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+      {parte === 'todos' && <section className="civil-lista"><div className="civil-busca">{buscar}
         <div className="pasillos">{([['', 'Todos'], ['solteros', 'Solteros'], ['casados', 'Casados']] as const).map(([k, n]) => <button key={k} aria-pressed={ver === k} onClick={() => setVer(k)}>{n}</button>)}</div></div>
-        {!lista.length && <p className="civil-nada">{q || ver ? 'Nadie coincide con esa búsqueda.' : 'Todavía nadie más termina su recorrido.'}</p>}
-        <div className="civil-grid">{lista.map((p) => <Tarjeta key={p.id} {...de(p)} t={p.tarjeta}>{!yo.pareja && !p.pareja && pedida?.persona !== p.id && !recibidas.some((x) => x.persona === p.id) && <button className="pf-b" onClick={() => { setError(''); setPlan({ tipo: 'boda', con: p }); }}>Proponer matrimonio</button>}</Tarjeta>)}</div></section>
+        {!lista.length && <p className="civil-nada">Nadie coincide con esa búsqueda.</p>}
+        <div className="civil-grid">{lista.map((p) => <Tarjeta key={p.id} {...de(p)} t={p.id === yo.id ? mia : p.tarjeta} />)}</div></section>}
+      {parte === 'mia' && <div className="civil-mia decorando"><section className="civil-yo"><Tarjeta {...de(yo)} t={mia} grande /></section>
+        <Decorar d={d} t={mia} pareja={pareja?.nombre} cambiar={cambiar} recargar={cargar} skin={!!yo.skin} ponerSkin={async (s) => setD(await pedir<Datos>('/api/civil', { accion: 'skin', skin: s }))} /></div>}
+      {parte === 'boda' && <>
+        {recibidas.map((x) => <Recibida key={x.id} x={x} de={gente.get(x.persona)!} dinero={d.dinero} ocupado={ocupado} contestar={(acepta) => mandar({ accion: 'responder', propuesta: x.id, acepta }, !acepta ? 'Propuesta rechazada.' : x.tipo === 'boda' ? '¡Felicidades, ya están casados!' : 'El divorcio quedó registrado.')} />)}
+        {enviadas.map((x) => <section key={x.id} className="civil-carta"><img src={urlMascara(x.persona, gente.get(x.persona)!.nombre)} alt="" /><div><h2>{x.tipo === 'boda' ? `Le propusiste matrimonio a ${gente.get(x.persona)!.nombre}` : `Le pediste el divorcio a ${gente.get(x.persona)!.nombre}`}</h2><p>Cuando acepte, tú pagas {cifra(x.yo)} y {gente.get(x.persona)!.nombre} paga {cifra(x.otro)}.</p><div className="fila"><button className="pf-b borde" disabled={ocupado} onClick={() => mandar({ accion: 'cancelar', propuesta: x.id }, 'Propuesta cancelada.')}>Cancelar propuesta</button></div></div></section>)}
+        {pareja ? <section className="civil-yo"><Tarjeta {...de(yo)} t={mia} grande><p>Estás casad{a} con {pareja.nombre}.</p><div className="fila"><button className="pf-b" onClick={() => ir('mia')}>Elegir qué hacen juntos</button>{!enviadas.some((x) => x.tipo === 'divorcio') && <button className="pf-b borde" onClick={() => { setError(''); setPlan({ tipo: 'divorcio', con: pareja }); }}>Divorciarme</button>}</div></Tarjeta></section>
+          : <section className="civil-lista"><div><h2>Proponer matrimonio</h2><p className="civil-nota">Estás solter{a}. Casarse cuesta {cifra(d.precio)}: lo paga uno o lo reparten. Tienes {cifra(d.dinero)}.</p></div>{buscar}
+            {!lista.length && <p className="civil-nada">{q ? 'Nadie coincide con esa búsqueda.' : 'Por ahora no hay nadie más disponible.'}</p>}
+            <ul className="civil-filas">{lista.map((p) => <li key={p.id}><img src={urlMascara(p.id, p.nombre)} alt="" loading="lazy" /><div><h3>{p.nombre}</h3><p>{solo(p)}, habitación {p.habitacion}</p></div>{pedida?.persona === p.id ? <em>Esperando respuesta</em> : recibidas.some((x) => x.persona === p.id) ? <em>Te propuso matrimonio</em> : <button className="pf-b" aria-label={`Proponer matrimonio a ${p.nombre}`} onClick={() => { setError(''); setPlan({ tipo: 'boda', con: p }); }}>Proponer</button>}</li>)}</ul></section>}</>}
       <Reparto key={plan ? plan.tipo + plan.con.id : ''} plan={plan} d={d} cerrar={() => setPlan(null)} ocupado={ocupado} error={error} reemplaza={plan?.tipo === 'boda' && pedida ? gente.get(pedida.persona)!.nombre : ''} enviar={(pago) => { const p = plan!; mandar({ accion: 'proponer', tipo: p.tipo, persona: p.con.id, pago }, '', () => setPlan(null)).then(() => cargar()); }} /></>}
   </main>;
 }
@@ -57,7 +65,7 @@ function Reparto({ plan, d, cerrar, ocupado, error, enviar, reemplaza }: { plan:
     <div className="botones"><button className="boton" disabled={ocupado || !vale || falta > 0} onClick={() => enviar(n)}>{ocupado ? 'Enviando…' : plan.tipo === 'divorcio' && !otro ? 'Pagar y divorciarme' : 'Enviar propuesta'}</button><button className="boton sec" disabled={ocupado} onClick={cerrar}>Mejor no</button></div></div>}</Dialogo>;
 }
 type Compra = { k: 'marco' | 'fondo'; i: number; nombre: string };
-function Decorar({ d, t, cambiar, recargar, skin, ponerSkin }: { d: Datos; t: T; cambiar: (c: Partial<T>) => void; recargar: () => Promise<void>; skin: boolean; ponerSkin: (s: string | null) => Promise<void> }) {
+function Decorar({ d, t, pareja, cambiar, recargar, skin, ponerSkin }: { d: Datos; t: T; pareja?: string; cambiar: (c: Partial<T>) => void; recargar: () => Promise<void>; skin: boolean; ponerSkin: (s: string | null) => Promise<void> }) {
   const subida = useAccion(), archivo = useRef<HTMLInputElement>(null);
   const [quiere, setQuiere] = useState<Compra | null>(null), solicitud = useRef(''), { ocupado, error, setError, hacer } = useAccion(), a = d.adornos;
   const mio = (k: 'marco' | 'fondo', i: number) => a.mios[`t${k}`].includes(i), venta = (k: string, i: number) => a.venta[`t${k}_${i}`], o = quiere && venta(quiere.k, quiere.i), falta = o ? o.precio - d.dinero : 0;
@@ -71,7 +79,8 @@ function Decorar({ d, t, cambiar, recargar, skin, ponerSkin }: { d: Datos; t: T;
     <fieldset className="skin-t"><legend>Tu personaje</legend><p>{skin ? 'Tu skin ya está en el banner, con tu máscara puesta.' : 'Sube tu skin y aparecerá en el banner con tu máscara puesta. Mientras tanto sale con un traje de los colores de tu tarjeta.'}</p>
       <input ref={archivo} type="file" accept="image/png,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; subida.hacer(async () => { await ponerSkin(await prepararSkin(f)); if (!t.animacion) cambiar({ animacion: 1 }); }); }} />
       <div className="fila"><button type="button" className="pf-b" disabled={subida.ocupado} onClick={() => archivo.current?.click()}>{subida.ocupado ? 'Subiendo…' : skin ? 'Cambiar skin' : 'Subir mi skin'}</button>{skin && <button type="button" className="pf-b suave" disabled={subida.ocupado} onClick={() => subida.hacer(() => ponerSkin(null))}>Quitar skin</button>}</div><Aviso>{subida.error}</Aviso><small>Es el archivo PNG de la skin desplegada (64 × 64), el mismo que se usa para ponérsela en Minecraft.</small></fieldset>
-    {grupo('Qué hace tu personaje', 'fichas', 'animacion', ORDEN_ANIM.map((i) => [i, ANIMACIONES[i]] as [number, string]), () => null)}
+    {pareja && grupo(`Qué hacen tú y ${pareja}`, 'fichas', 'juntos', ORDEN_JUNTOS.map((i) => [i, JUNTOS[i]] as [number, string]), () => null)}
+    {pareja && t.juntos > 0 ? <small>Para que cada quien haga su propia acción, elige «Cada quien lo suyo».</small> : grupo('Qué hace tu personaje', 'fichas', 'animacion', ORDEN_ANIM.map((i) => [i, ANIMACIONES[i]] as [number, string]), () => null)}
     <fieldset className="tonos-t"><legend>Colores en degradado</legend><div>{DEGRADADOS.map(([n, x, y]) => <label key={n}><input type="radio" name="t-deg" checked={t.color1 === x && t.color2 === y} onChange={() => cambiar({ color1: x, color2: y })} /><i style={{ background: `linear-gradient(120deg,${x},${y})` }} /><span>{n}</span></label>)}</div>
       <div className="libres"><label>Color 1<input type="color" value={t.color1} onChange={(e) => cambiar({ color1: e.target.value })} /></label><label>Color 2<input type="color" value={t.color2} onChange={(e) => cambiar({ color2: e.target.value })} /></label></div></fieldset>
     {grupo('Movimiento', 'fichas', 'movimiento', numerar(MOVIMIENTOS), () => null)}{grupo('Efecto', 'fichas', 'efecto', numerar(EFECTOS), () => null)}

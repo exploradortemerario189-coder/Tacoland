@@ -264,6 +264,6 @@ function Credencial({ e, salir }: P) {
           <div><dt>Bloque</dt><dd>{e.bloque}</dd></div><div><dt>Estado</dt><dd>Participación confirmada</dd></div><div><dt>Confirmado</dt><dd style={{ fontSize: 18 }}>{f(e.habitacion!.confirmada_en)}</dd></div><div><dt>ID</dt><dd className="codigo" style={{ fontSize: 18 }}>{e.codigo}</dd></div></dl></div>
     </article>
     <p className="cierre sube" style={d(1.4)}>{'TU PIEZA HA SIDO REVELADA.\nTU IDENTIDAD HA CAMBIADO.\nTU HABITACIÓN HA SIDO ELEGIDA.\n'}{e.mensajes.final_cierre}</p>
-    <div className="botones"><button className="boton" onClick={() => setVista('perfil')}>VER MI PERFIL</button><button className="boton" onClick={() => setVista('tienda')}>IR A LA TIENDA</button><button className="boton" onClick={() => { setVistas(true); setVista('civil'); }}>REGISTRO CIVIL{e.propuestas > 0 && !vistas && <span className="cuenta" aria-label={`${e.propuestas} sin contestar`}>{e.propuestas}</span>}</button><button className="boton sec" onClick={salir}>Cerrar sesión</button></div>
+    <div className="botones"><button className="boton" onClick={() => setVista('perfil')}>VER MI PERFIL</button><button className="boton" onClick={() => setVista('tienda')}>IR A LA TIENDA</button><button className="boton" onClick={() => { setVistas(true); setVista('civil'); }}>PARTICIPANTES{e.propuestas > 0 && !vistas && <span className="cuenta" aria-label={`${e.propuestas} sin contestar`}>{e.propuestas}</span>}</button><button className="boton sec" onClick={salir}>Cerrar sesión</button></div>
   </main>;
 }

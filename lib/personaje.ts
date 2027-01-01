@@ -1,22 +1,22 @@
 // Dibuja el personaje del banner: un cuerpo de Minecraft con su skin y la máscara del paquete, sin librerías.
 // Cada animación se dibuja una sola vez en una tira de cuadros; después solo se recorre con CSS, así cuesta muy poco.
-type V = [number, number, number];
-type Cara = { o: V; u: V; v: V; uv: [number, number, number, number]; tex: Tex; n: number };
+export type V = [number, number, number];
+export type Cara = { o: V; u: V; v: V; uv: [number, number, number, number]; tex: Tex; n: number };
 type Tex = { w: number; h: number; d: Uint8ClampedArray };
-type Giro = { x?: number; y?: number; z?: number };
-type Pose = { voltea?: number; rueda?: number; giro?: number; alto?: number; lado?: number; inclina?: number; ladea?: number; cabeza?: Giro; bd?: Giro; bi?: Giro; pd?: Giro; pi?: Giro };
+export type Giro = { x?: number; y?: number; z?: number };
+export type Pose = { voltea?: number; rueda?: number; giro?: number; alto?: number; lado?: number; inclina?: number; ladea?: number; cabeza?: Giro; bd?: Giro; bi?: Giro; pd?: Giro; pi?: Giro };
 type Anim = { cuadros: number; seg: number; anda?: number; pose: (k: number) => Pose;
   /** Cosas que no son del cuerpo: «mano» se mueve con el brazo derecho, «suelo» se queda quieto y «aire» siempre mira de frente. */
   extra?: (k: number) => { mano?: Cara[]; suelo?: Cara[]; aire?: Cara[] } };
 const { sin, cos, PI, abs, max } = Math, T = PI * 2;
-const suave = (k: number, a: number, b: number) => { const t = Math.min(1, max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const suave = (k: number, a: number, b: number) => { const t = Math.min(1, max(0, (k - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Dibujito de pocos colores escrito con letras, para los objetos. */
-const pinta = (filas: string[], col: Record<string, [number, number, number]>): Tex => { const w = filas[0].length, h = filas.length, d = new Uint8ClampedArray(w * h * 4); filas.forEach((f, y) => [...f].forEach((c, x) => { if (col[c]) d.set([...col[c], 255], (y * w + x) * 4); })); return { w, h, d }; };
+export const pinta = (filas: string[], col: Record<string, [number, number, number]>): Tex => { const w = filas[0].length, h = filas.length, d = new Uint8ClampedArray(w * h * 4); filas.forEach((f, y) => [...f].forEach((c, x) => { if (col[c]) d.set([...col[c], 255], (y * w + x) * 4); })); return { w, h, d }; };
 const KATANA = pinta(['n', 'r', 'n', 'r', 'o', 'p', 'p', 'b', 'p', 'p', 'p', 'b', 'p', 'p', 'p', 'p', 'b'], { o: [244, 190, 70], n: [30, 26, 38], r: [190, 34, 52], p: [214, 224, 238], b: [255, 255, 255] });
 const COFRE = pinta(['ooooooooooo', 'orrrrorrrro', 'orrrorrrrro', 'orrorrrrrro', 'ororrrrrrro', 'orrrrrrrorr', 'orrrrrrorro', 'orrrrrorrro', 'ooooooooooo'], { o: [232, 176, 64], r: [142, 24, 44] });
-const CORAZON = pinta(['.oo.oo.', 'orrorro', 'orwrrro', 'orrrrro', '.orrro.', '..oro..', '...o...'], { o: [122, 12, 40], r: [255, 72, 110], w: [255, 214, 224] });
+export const CORAZON = pinta(['.oo.oo.', 'orrorro', 'orwrrro', 'orrrrro', '.orrro.', '..oro..', '...o...'], { o: [122, 12, 40], r: [255, 72, 110], w: [255, 214, 224] });
 /** Caja de un solo dibujo en sus seis caras, que se puede girar sobre su centro. */
-const bulto = (tex: Tex, cx: number, cy: number, cz: number, w: number, h: number, d: number, g: Giro = {}): Cara[] => { const V_ = (x: number, y: number, z: number) => girar([x, y, z], g), o = (x: number, y: number, z: number): V => { const q = V_(x, y, z); return [q[0] + cx, q[1] + cy, q[2] + cz]; }, a = w / 2, b = h / 2, c = d / 2, uv: [number, number, number, number] = [0, 0, tex.w, tex.h];
+export const bulto = (tex: Tex, cx: number, cy: number, cz: number, w: number, h: number, d: number, g: Giro = {}): Cara[] => { const V_ = (x: number, y: number, z: number) => girar([x, y, z], g), o = (x: number, y: number, z: number): V => { const q = V_(x, y, z); return [q[0] + cx, q[1] + cy, q[2] + cz]; }, a = w / 2, b = h / 2, c = d / 2, uv: [number, number, number, number] = [0, 0, tex.w, tex.h];
   return [{ o: o(-a, b, -c), u: V_(w, 0, 0), v: V_(0, -h, 0), uv, tex, n: 0 }, { o: o(a, b, c), u: V_(-w, 0, 0), v: V_(0, -h, 0), uv, tex, n: 1 }, { o: o(-a, b, c), u: V_(0, 0, -d), v: V_(0, -h, 0), uv, tex, n: 2 }, { o: o(a, b, -c), u: V_(0, 0, d), v: V_(0, -h, 0), uv, tex, n: 3 }, { o: o(-a, b, c), u: V_(w, 0, 0), v: V_(0, 0, -d), uv, tex, n: 4 }, { o: o(-a, -b, c), u: V_(w, 0, 0), v: V_(0, 0, -d), uv, tex, n: 5 }]; };
 /** En el mismo orden que ANIMACIONES de lib/tarjetas.ts. «anda» es cuántos segundos tarda en cruzar el banner. */
 export const ANIM: (Anim | null)[] = [null,
@@ -76,13 +76,23 @@ function trajeBasico(c1: string, c2: string): Tex {
   return { w: 64, h: 64, d: x.getImageData(0, 0, 64, 64).data };
 }
 const LUZ = [1, .72, .8, .86, 1.08, .55];
-function cuadro(px: Uint8ClampedArray, W: number, x0: number, y0: number, e: number, partes: ReturnType<typeof cuerpo>, m: Mascara | null, p: Pose, yaw: number, ex: { mano?: Cara[]; suelo?: Cara[]; aire?: Cara[] } = {}) {
-  const w = ANCHO * e, h = ALTO * e, zb = new Float32Array(w * h).fill(1e9), cy = cos(yaw + (p.giro ?? 0)), sy = sin(yaw + (p.giro ?? 0)), pitch = .16, cp = cos(pitch), sp = sin(pitch);
-  const mundo = (q: V, arriba: boolean): V => { let [x, y, z] = q; if (arriba && p.inclina) [, y, z] = ((a: V): V => [a[0], a[1] + 12, a[2]])(girar([x, y - 12, z], { x: p.inclina })); if (p.voltea) [x, y, z] = ((a: V): V => [a[0], a[1] + 16, a[2]])(girar([x, y - 16, z], { x: p.voltea })); if (p.rueda) [x, y, z] = ((a: V): V => [a[0], a[1] + 16, a[2]])(girar([x, y - 16, z], { z: -p.rueda })); if (p.ladea) { const c = cos(p.ladea), s = sin(p.ladea); [x, y] = [x * c - y * s, x * s + y * c]; } y += p.alto ?? 0; x += p.lado ?? 0; const X = x * cy + z * sy, Z = z * cy - x * sy; return [(X + ANCHO / 2) * e, (ALTO - PISO - (y * cp - Z * sp)) * e, Z * cp + y * sp]; };
-  const suelo = (q: V): V => { const X = q[0] * cy + q[2] * sy, Z = q[2] * cy - q[0] * sy; return [(X + ANCHO / 2) * e, (ALTO - PISO - (q[1] * cp - Z * sp)) * e, Z * cp + q[1] * sp]; }, aire = (q: V): V => [(q[0] + ANCHO / 2) * e, (ALTO - PISO - q[1]) * e, q[2]];
-  for (const k of ['torso', 'pd', 'pi', 'bd', 'bi', 'cabeza', 'suelo', 'aire'] as const) { const { eje, caras } = k === 'suelo' || k === 'aire' ? { eje: [0, 0, 0] as V, caras: ex[k] ?? [] } : partes[k], g: Giro = (k === 'torso' || k === 'suelo' || k === 'aire' ? undefined : p[k]) ?? {}, arriba = k !== 'pd' && k !== 'pi';
-    const pon = k === 'suelo' ? suelo : k === 'aire' ? aire : (q: V) => { const r = girar([q[0] - eje[0], q[1] - eje[1], q[2] - eje[2]], g); return mundo([r[0] + eje[0], r[1] + eje[1], r[2] + eje[2]], arriba); };
-    for (const c of k === 'cabeza' && m ? [...caras, ...m.caras] : k === 'bd' && ex.mano ? [...caras, ...ex.mano] : caras) {
+/** Alguien en la escena: dónde está parado, hacia dónde mira, su postura y lo que lleva puesto o en las manos. */
+export type Actor = { pose: Pose; x?: number; z?: number; mira?: number; lleva?: Partial<Record<'cabeza' | 'torso' | 'bd' | 'bi', Cara[]>> };
+type Gente = { partes: ReturnType<typeof cuerpo>; m: Mascara | null };
+/** Dibuja un cuadro con una o dos personas. «cosas» están en el suelo de la escena y «aire» siempre mira de frente; todo se tapa según su distancia. */
+function cuadro(px: Uint8ClampedArray, W: number, x0: number, y0: number, e: number, ancho: number, gente: [Gente, Actor][], cosas: Cara[] = [], aires: Cara[] = []) {
+  const w = ancho * e, h = ALTO * e, zb = new Float32Array(w * h).fill(1e9), cp = cos(.17), sp = -sin(.17);
+  const ver = (x: number, y: number, z: number): V => [(x + ancho / 2) * e, (ALTO - PISO - (y * cp - z * sp)) * e, z * cp + y * sp], aire = (q: V): V => [(q[0] + ancho / 2) * e, (ALTO - PISO - q[1]) * e, q[2]], recto = (q: V): V => ver(q[0], q[1], q[2]);
+  const lista: [(q: V) => V, Cara[]][] = [];
+  for (const [{ partes, m }, a] of gente) {
+    const p = a.pose, yaw = (a.mira ?? 0) + (p.giro ?? 0), cy = cos(yaw), sy = sin(yaw);
+    const mundo = (q: V, arriba: boolean): V => { let [x, y, z] = q; const en = (alto: number, g: Giro) => { [x, y, z] = girar([x, y - alto, z], g); y += alto; }; if (arriba && p.inclina) en(12, { x: p.inclina }); if (p.voltea) en(16, { x: p.voltea }); if (p.rueda) en(16, { z: -p.rueda }); if (p.ladea) { const c = cos(p.ladea), s = sin(p.ladea); [x, y] = [x * c - y * s, x * s + y * c]; } y += p.alto ?? 0; x += p.lado ?? 0; return ver(x * cy + z * sy + (a.x ?? 0), y, z * cy - x * sy + (a.z ?? 0)); };
+    for (const k of ['torso', 'pd', 'pi', 'bd', 'bi', 'cabeza'] as const) { const { eje, caras } = partes[k], g: Giro = (k === 'torso' ? undefined : p[k]) ?? {}, arriba = k !== 'pd' && k !== 'pi', mas = k === 'pd' || k === 'pi' ? undefined : a.lleva?.[k];
+      const pon = (q: V) => { const r = girar([q[0] - eje[0], q[1] - eje[1], q[2] - eje[2]], g); return mundo([r[0] + eje[0], r[1] + eje[1], r[2] + eje[2]], arriba); };
+      lista.push([pon, caras]); if (k === 'cabeza' && m) lista.push([pon, m.caras]); if (mas) lista.push([pon, mas]); }
+  }
+  lista.push([recto, cosas], [aire, aires]);
+  for (const [pon, caras] of lista) { for (const c of caras) {
       const A = pon(c.o), B = pon([c.o[0] + c.u[0], c.o[1] + c.u[1], c.o[2] + c.u[2]]), C = pon([c.o[0] + c.v[0], c.o[1] + c.v[1], c.o[2] + c.v[2]]), ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2], det = ux * vy - uy * vx; if (abs(det) < 1e-4) continue;
       const xs = [A[0], B[0], C[0], B[0] + vx], ys = [A[1], B[1], C[1], B[1] + vy], xa = max(0, Math.floor(Math.min(...xs))), xb = Math.min(w - 1, Math.ceil(max(...xs))), ya = max(0, Math.floor(Math.min(...ys))), yb = Math.min(h - 1, Math.ceil(max(...ys))), l = LUZ[c.n], [tu, tv, tw, th] = c.uv, t = c.tex;
       for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
@@ -92,21 +102,37 @@ function cuadro(px: Uint8ClampedArray, W: number, x0: number, y0: number, e: num
         zb[q] = z; const o = ((y0 + y) * W + x0 + x) * 4; px[o] = t.d[i] * l; px[o + 1] = t.d[i + 1] * l; px[o + 2] = t.d[i + 2] * l; px[o + 3] = 255;
       } } }
 }
-/** Tira de cuadros lista para CSS. Las animaciones que cruzan el banner llevan dos filas: de ida y de regreso. */
-const tiras = new Map<string, Promise<string>>(), ESCALA = 5; let turno: Promise<unknown> = Promise.resolve();
-export function tira(anim: number, mascara: number, skin: string | null, c1: string, c2: string): Promise<string> {
-  const clave = [anim, mascara, skin ?? c1 + c2].join('|'), ya = tiras.get(clave); if (ya) return ya;
-  // De una en una: así la página nunca se traba dibujando varias a la vez
+/** La misma postura vista en un espejo, para quien está del otro lado. */
+export function espejar(p: Pose): Pose { const g = (q?: Giro): Giro | undefined => q && { x: q.x, y: -(q.y ?? 0), z: -(q.z ?? 0) }, no = (v?: number) => (v === undefined ? v : -v); return { ...p, giro: no(p.giro), lado: no(p.lado), ladea: no(p.ladea), rueda: no(p.rueda), cabeza: g(p.cabeza), bd: g(p.bi), bi: g(p.bd), pd: g(p.pi), pi: g(p.pd) }; }
+const voltearCaras = (l: Cara[] = []): Cara[] => l.map((c) => ({ ...c, o: [-c.o[0], c.o[1], c.o[2]], u: [-c.u[0], c.u[1], c.u[2]], v: [-c.v[0], c.v[1], c.v[2]] }));
+export const espejarActor = (a: Actor): Actor => ({ pose: espejar(a.pose), x: -(a.x ?? 0), z: a.z, mira: -(a.mira ?? 0), lleva: a.lleva && { cabeza: a.lleva.cabeza && voltearCaras(a.lleva.cabeza), torso: a.lleva.torso && voltearCaras(a.lleva.torso), bd: a.lleva.bi && voltearCaras(a.lleva.bi), bi: a.lleva.bd && voltearCaras(a.lleva.bd) } });
+export type Quien = { mascara: number; skin: string | null; c1: string; c2: string; genero: 'hombre' | 'mujer' | null };
+/** Una escena de dos: «a» es quien tiene la tarjeta (a la derecha) y «b», su pareja. Si anda, se dibuja de ida y el regreso es su espejo. */
+export type Escena2 = { ancho: number; cuadros: number; seg: number; anda?: number; en: (k: number, a: Quien, b: Quien) => { a: Actor; b: Actor; cosas: Cara[]; aire: Cara[] } };
+const vestir = async (q: Quien): Promise<Gente> => { const [m, i] = await Promise.all([leerMascara(q.mascara), q.skin ? cargar(q.skin).catch(() => null) : null]); return { m, partes: cuerpo(i ? pixeles(i, i.naturalWidth, i.naturalHeight) : trajeBasico(q.c1, q.c2)) }; };
+// Tiras de cuadros listas para CSS. Las que cruzan el banner llevan dos filas: de ida y de regreso
+const tiras = new Map<string, Promise<string>>(); let turno: Promise<unknown> = Promise.resolve();
+const llave = (q: Quien) => [q.mascara, q.skin ?? q.c1 + q.c2].join('|');
+function guardada(clave: string, ancho: number, e: number, cuadros: number, filas: number, pinta_: () => Promise<(px: Uint8ClampedArray, W: number, n: number, f: number) => void>): Promise<string> {
+  const ya = tiras.get(clave); if (ya) return ya;
+  // De una en una, y soltando la página cada pocos cuadros, para que nunca se trabe
   const p = turno.then(async () => {
-    const A = ANIM[anim]!, [m, i] = await Promise.all([leerMascara(mascara), skin ? cargar(skin).catch(() => null) : null]), partes = cuerpo(i ? pixeles(i, i.naturalWidth, i.naturalHeight) : trajeBasico(c1, c2)), filas = A.anda ? [-.95, .95] : [0];
-    const c = document.createElement('canvas'); c.width = ANCHO * ESCALA * A.cuadros; c.height = ALTO * ESCALA * filas.length; const x = c.getContext('2d')!, d = x.createImageData(c.width, c.height);
-    for (let f = 0; f < filas.length; f++) { for (let n = 0; n < A.cuadros; n++) cuadro(d.data, c.width, n * ANCHO * ESCALA, f * ALTO * ESCALA, ESCALA, partes, m, A.pose(n / A.cuadros), filas[f], A.extra?.(n / A.cuadros)); await new Promise((ok) => setTimeout(ok)); }
+    const dibuja = await pinta_(), c = document.createElement('canvas'); c.width = ancho * e * cuadros; c.height = ALTO * e * filas; const x = c.getContext('2d')!, d = x.createImageData(c.width, c.height);
+    for (let f = 0; f < filas; f++) for (let n = 0; n < cuadros; n++) { dibuja(d.data, c.width, n, f); if (n % 5 === 4) await new Promise((ok) => setTimeout(ok)); }
     x.putImageData(d, 0, 0); const u = c.toDataURL('image/png'); c.width = c.height = 0; return u; // toBlob espera a que el teléfono esté desocupado, y con tarjetas animadas eso tarda
   });
-  turno = p.catch(() => '');
-  tiras.set(clave, p); p.catch(() => tiras.delete(clave));
+  turno = p.catch(() => ''); tiras.set(clave, p); p.catch(() => tiras.delete(clave));
   if (tiras.size > 60) tiras.delete(tiras.keys().next().value!);
   return p;
+}
+export function tira(anim: number, q: Quien, espejo = false): Promise<string> {
+  const A = ANIM[anim]!, e = 5;
+  return guardada(`1|${anim}|${espejo}|${llave(q)}`, ANCHO, e, A.cuadros, A.anda ? 2 : 1, async () => { const g = await vestir(q); return (px, W, n, f) => { const k = n / A.cuadros, ex = A.extra?.(k) ?? {}, a: Actor = { pose: A.pose(k), mira: A.anda ? [-.95, .95][f] : 0, lleva: ex.mano && { bd: ex.mano } }, suelo = (ex.suelo ?? []).map((c): Cara => { const t = (v: V) => girar(v, { y: a.pose.giro }); return { ...c, o: t(c.o), u: t(c.u), v: t(c.v) }; }), otro = espejo && !A.anda;
+    cuadro(px, W, n * ANCHO * e, f * ALTO * e, e, ANCHO, [[g, otro ? espejarActor(a) : a]], otro ? voltearCaras(suelo) : suelo, otro ? voltearCaras(ex.aire) : ex.aire); }; });
+}
+export function tiraDos(num: number, E: Escena2, a: Quien, b: Quien): Promise<string> {
+  const e = 4;
+  return guardada(`2|${num}|${llave(a)}${a.genero}|${llave(b)}${b.genero}`, E.ancho, e, E.cuadros, E.anda ? 2 : 1, async () => { const [ga, gb] = await Promise.all([vestir(a), vestir(b)]); return (px, W, n, f) => { const s = E.en(n / E.cuadros, a, b), l: [Gente, Actor][] = f ? [[ga, espejarActor(s.a)], [gb, espejarActor(s.b)]] : [[ga, s.a], [gb, s.b]]; cuadro(px, W, n * E.ancho * e, f * ALTO * e, e, E.ancho, l, f ? voltearCaras(s.cosas) : s.cosas, f ? voltearCaras(s.aire) : s.aire); }; });
 }
 /** Revisa que sea una skin y la deja en un tamaño conocido. */
 export async function prepararSkin(a: File): Promise<string> {
