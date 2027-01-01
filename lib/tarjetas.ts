@@ -20,5 +20,7 @@ export const GRATIS_T = { tmarco: 1, tfondo: 4 } as const;
 export const PRECIO_T = { tmarco: 3000, tfondo: 7000 } as const;
 export const MOVIMIENTOS = ['Quieto', 'Corriente', 'Destello', 'Giro', 'Latido', 'Arcoíris'] as const;
 export const EFECTOS = ['Ninguno', 'Burbujas', 'Pétalos', 'Estrellas', 'Corazones', 'Nieve', 'Luciérnagas', 'Hojas', 'Plumas', 'Lluvia', 'Confeti', 'Notas', 'Mariposas', 'Peces', 'Fugaces'] as const;
+/** Lo que hace el personaje; los dibujos están en lib/personaje.ts, en el mismo orden. */
+export const ANIMACIONES = ['Sin personaje', 'Caminar', 'Correr', 'Patinar', 'Brincar', 'Saludar', 'Bailar', 'Flotar', 'Dar vueltas', 'Sentarse', 'Reverencia', 'Festejar'] as const;
 export const DEGRADADOS: [string, string, string][] = [['Vino y oro', '#8a1a2e', '#e8ab35'], ['Mar y limón', '#134a80', '#dcf963'], ['Hielo', '#1d6fb8', '#a8e6ff'], ['Uva', '#5a1f9c', '#e06ad0'], ['Realeza', '#4a2a9c', '#f0c030'], ['Algodón', '#a8326e', '#ffe0ee'], ['Atardecer', '#b8324e', '#ffb35c'], ['Coral', '#0f6a7a', '#ffb08a'], ['Selva', '#12573c', '#b8e86a'], ['Tinta', '#1c1a22', '#e6e2da'], ['Medianoche', '#10153c', '#8f9cff'], ['Fuego', '#7a1408', '#ff8a1c']];
-export type Tarjeta = { fondo: number; marco: number; color1: string; color2: string; movimiento: number; efecto: number };
+export type Tarjeta = { fondo: number; marco: number; color1: string; color2: string; movimiento: number; efecto: number; animacion: number };

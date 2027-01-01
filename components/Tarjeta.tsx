@@ -1,5 +1,6 @@
 'use client';
-import { memo, useEffect, useRef, type CSSProperties } from 'react';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ALTO, ANCHO, ANIM, tira } from '@/lib/personaje';
 import { EFECTOS, FONDOS_T, type Tarjeta as Datos } from '@/lib/tarjetas';
 
 const sin = (h: string) => h.replace('#', ''), img = (q: string) => `/api/civil/imagen?${q}`;
@@ -32,17 +33,26 @@ const Efecto = memo(({ n, a, b }: { n: number; a: string; b: string }) => { cons
 Efecto.displayName = 'Efecto';
 
 export const nombreEfecto = (n: number) => EFECTOS[n];
+export const urlSkin = (id: number, v: number | null) => (v ? img(`skin=${id}&v=${Math.round(v)}`) : null);
+/** El personaje. La tira de cuadros se dibuja hasta que la tarjeta va a verse por primera vez. */
+function Personaje({ anim, mascara, skin, a, b, cerca }: { anim: number; mascara: number; skin: string | null; a: string; b: string; cerca: boolean }) {
+  const [u, setU] = useState<{ k: number; url: string } | null>(null), A = ANIM[anim];
+  useEffect(() => { if (!A || !cerca) return; let vivo = true; const t = setTimeout(() => tira(anim, mascara, skin, a, b).then((url) => { if (vivo) setU({ k: anim, url }); }, () => {}), skin ? 0 : 120); return () => { vivo = false; clearTimeout(t); }; }, [A, anim, mascara, skin, a, b, cerca]);
+  if (!A || !u || u.k !== anim) return null;
+  const n = A.cuadros;
+  return <div key={u.url} className={`tj-per${A.anda ? ' anda' : ''}`} aria-hidden="true" style={{ '--n': n, '--seg': `${A.seg}s`, '--anda': `${(A.anda ?? 0) * 2}s`, '--prop': ANCHO / ALTO } as CSSProperties}><u /><i style={{ backgroundImage: `url("${u.url}")`, backgroundSize: `${n * 100}% ${A.anda ? 200 : 100}%`, animationTimingFunction: `steps(${n}), step-end` }} /></div>;
+}
 const Argollas = () => <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" strokeWidth="3.400"><circle cx="12" cy="19" r="7.500" stroke="currentColor" /><circle cx="20.500" cy="19" r="7.500" stroke="currentColor" opacity=".72" /></g><path d="M8.500 8 10.500 5.500h3L15.500 8 12 11.500Z" fill="currentColor" /></svg>;
 const Luna = () => <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4A12.500 12.500 0 1 0 28.500 20 10 10 0 0 1 20 4Z" fill="currentColor" /></svg>;
 
 export type Pareja = { id: number; nombre: string } | null;
 /** Lo que se ve de cada persona en el registro civil. Solo se mueve mientras está en pantalla. */
-export default function Tarjeta({ nombre, mascara, estado, pareja, t, minis, grande, children }: { nombre: string; mascara: string; estado: string; pareja: Pareja; t: Datos; minis?: Record<number, string>; grande?: boolean; children?: React.ReactNode }) {
-  const ref = useRef<HTMLElement>(null), marco = urlMarco(t.marco, t.color1, t.color2);
-  useEffect(() => { const o = new IntersectionObserver(([e]) => ref.current?.classList.toggle('lejos', !e.isIntersecting), { rootMargin: '80px' }); o.observe(ref.current!); return () => o.disconnect(); }, []);
+export default function Tarjeta({ nombre, mascara, numero, skin, estado, pareja, t, minis, grande, children }: { nombre: string; mascara: string; numero: number; skin: string | null; estado: string; pareja: Pareja; t: Datos; minis?: Record<number, string>; grande?: boolean; children?: React.ReactNode }) {
+  const ref = useRef<HTMLElement>(null), [cerca, setCerca] = useState(false), marco = urlMarco(t.marco, t.color1, t.color2);
+  useEffect(() => { const o = new IntersectionObserver(([e]) => { ref.current?.classList.toggle('lejos', !e.isIntersecting); if (e.isIntersecting) setCerca(true); }, { rootMargin: '80px' }); o.observe(ref.current!); return () => o.disconnect(); }, []);
   return <article ref={ref} className={`tj m${t.movimiento}${grande ? ' grande' : ''}${pareja ? ' casada' : ''}`} style={{ '--c1': t.color1, '--c2': t.color2 } as CSSProperties}>
     {t.fondo > 0 && <img className="tj-atras" src={urlMini(t.fondo, minis)} alt="" />}
-    <div className="tj-banner"><div className="tj-fondo">{t.fondo > 0 ? <img src={urlFondo(t.fondo)} alt={t.fondo < 100 ? '' : ''} title={FONDOS_T[t.fondo]} loading="lazy" decoding="async" /> : <b />}<Efecto n={t.efecto} a={t.color1} b={t.color2} /></div>
+    <div className="tj-banner"><div className="tj-fondo">{t.fondo > 0 ? <img src={urlFondo(t.fondo)} alt={t.fondo < 100 ? '' : ''} title={FONDOS_T[t.fondo]} loading="lazy" decoding="async" /> : <b />}<Personaje anim={t.animacion} mascara={numero} skin={skin} a={t.color1} b={t.color2} cerca={cerca} /><Efecto n={t.efecto} a={t.color1} b={t.color2} /></div>
       <img className="tj-marco" src={marco} alt="" width={840} height={420} loading="lazy" decoding="async" />{t.movimiento > 0 && <div className="tj-luz" style={{ maskImage: `url("${marco}")`, WebkitMaskImage: `url("${marco}")` }}><i /></div>}</div>
     <div className="tj-pie"><div className="tj-cara"><i /><span><img src={mascara} alt={`Máscara de ${nombre}`} loading="lazy" /></span><em>{pareja ? <Argollas /> : <Luna />}</em></div>
       <div className="tj-dato"><h3>{nombre}</h3><p className="tj-estado"><span>{estado}</span>{pareja && <span>{pareja.nombre}</span>}</p></div></div>

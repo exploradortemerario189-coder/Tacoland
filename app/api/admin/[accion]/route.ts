@@ -7,7 +7,7 @@ import { bd } from '@/lib/bd';
 import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCookie, revisarIp, ruta } from '@/lib/http';
 import { cifrar, huella, nuevoToken, verificar } from '@/lib/cripto.mjs';
 import { combinar, MENSAJES } from '@/lib/mensajes';
-import { civilDe } from '@/lib/civil';
+import { civilDe, guardarSkin, participanteDe } from '@/lib/civil';
 import { PRECIO_T } from '@/lib/tarjetas';
 import { estadoDe } from '@/lib/estado';
 import { imagenMascara, leerDatos, leerFoto, leerHistoria, perfilDe, respuestaFoto } from '@/lib/perfil';
@@ -240,6 +240,9 @@ export const POST = ruta(async (req, ctx) => {
         await tx`insert into tacoland.productos (item, nombre, grupo, variante, tono, categoria, precio) values (${'deco:tfondo_' + x.id}, ${nombre}, ${nombre}, '', '#4a2a9c', 'tarjetas', ${precio})`; return x.id;
       });
       await anotar(yo.usuario, 'fondo de tarjeta agregado', { fondo: id, nombre, precio }); return json({ ok: true });
+    }
+    case 'quitar_skin': {
+      const id = await participanteDe(b.persona, 0); await guardarSkin(id, null); await anotar(yo.usuario, 'skin quitada', {}, id); return json({ ok: true });
     }
     case 'boda': {
       const n = b.precio === '' ? NaN : Number(b.precio); if (!Number.isInteger(n) || n < 0 || n > 1e9) throw new Aviso('INVALIDO', 400, 'El precio va en números enteros, sin puntos ni comas.');

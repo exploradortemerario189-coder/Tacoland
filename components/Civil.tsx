@@ -1,10 +1,11 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Civil as Datos, Persona, Propuesta } from '@/lib/civil';
-import { DEGRADADOS, EFECTOS, FONDOS_T, MARCOS_T, MOVIMIENTOS, type Tarjeta as T } from '@/lib/tarjetas';
+import { prepararSkin } from '@/lib/personaje';
+import { ANIMACIONES, DEGRADADOS, EFECTOS, FONDOS_T, MARCOS_T, MOVIMIENTOS, type Tarjeta as T } from '@/lib/tarjetas';
 import { Aviso, Dialogo, pedir, useAccion } from './Espectaculo';
 import { Candado } from './Perfil';
-import Tarjeta, { urlFondo, urlMarco, urlMascara } from './Tarjeta';
+import Tarjeta, { urlFondo, urlMarco, urlMascara, urlSkin } from './Tarjeta';
 
 const cifra = (v: number) => v.toLocaleString('es-GT'), plano = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const solo = (p: Persona) => (p.genero === 'mujer' ? 'Soltera' : 'Soltero'), casado = (p: Persona) => (p.genero === 'mujer' ? 'Casada con' : 'Casado con');
@@ -21,7 +22,7 @@ export default function Civil({ volver }: { volver: () => void }) {
   const guardar = async () => { const c = pendiente.current; pendiente.current = {}; if (!Object.keys(c).length) return; try { setD(await pedir<Datos>('/api/civil', { accion: 'decorar', ...c })); setError(''); } catch (e) { setError((e as Error).message); await cargar(); } if (!Object.keys(pendiente.current).length) setLocal({}); };
   const cambiar = (c: Partial<T>) => { setBien(''); setLocal((x) => ({ ...x, ...c })); Object.assign(pendiente.current, c); clearTimeout(reloj.current); reloj.current = setTimeout(guardar, 450); };
   useEffect(() => () => { clearTimeout(reloj.current); guardar(); /* eslint-disable-next-line */ }, []);
-  const de = (p: Persona) => { const c = p.pareja ? gente.get(p.pareja) : undefined; return { nombre: p.nombre, mascara: urlMascara(p.id, p.nombre), estado: c ? casado(p) : solo(p), pareja: c ?? null, minis: d!.minis }; };
+  const de = (p: Persona) => { const c = p.pareja ? gente.get(p.pareja) : undefined; return { nombre: p.nombre, mascara: urlMascara(p.id, p.nombre), numero: p.mascara, skin: urlSkin(p.id, p.skin), estado: c ? casado(p) : solo(p), pareja: c ?? null, minis: d!.minis }; };
   const recibidas = d?.propuestas.filter((x) => !x.mia) ?? [], enviadas = d?.propuestas.filter((x) => x.mia) ?? [], pedida = enviadas.find((x) => x.tipo === 'boda');
   const lista = (d?.personas ?? []).filter((p) => p.id !== d!.yo && (!ver || (ver === 'casados') === !!p.pareja) && plano(p.nombre).includes(plano(q.trim())));
   return <main className="civil"><header><button className="pf-b" onClick={volver}>Volver</button><h1>Registro civil</h1></header>
@@ -31,7 +32,7 @@ export default function Civil({ volver }: { volver: () => void }) {
       <div className={decora ? 'civil-mia decorando' : 'civil-mia'}><section className="civil-yo"><Tarjeta {...de(yo)} t={{ ...yo.tarjeta, ...local }} grande>
         {!decora && <p>{pareja ? `Estás ${yo.genero === 'mujer' ? 'casada' : 'casado'} con ${pareja.nombre}.` : pedida ? `Esperas la respuesta de ${gente.get(pedida.persona)?.nombre}.` : `Estás ${yo.genero === 'mujer' ? 'soltera' : 'soltero'}. Para casarte, busca a alguien abajo y toca «Proponer matrimonio».`}</p>}
         <div className="fila"><button className="pf-b" aria-expanded={decora} onClick={() => setDecora(!decora)}>{decora ? 'Terminar de decorar' : 'Decorar mi tarjeta'}</button>{!decora && pareja && !enviadas.some((x) => x.tipo === 'divorcio') && <button className="pf-b borde" onClick={() => { setError(''); setPlan({ tipo: 'divorcio', con: pareja }); }}>Divorciarme</button>}</div></Tarjeta></section>
-      {decora && <Decorar d={d} t={{ ...yo.tarjeta, ...local }} cambiar={cambiar} recargar={cargar} />}</div>
+      {decora && <Decorar d={d} t={{ ...yo.tarjeta, ...local }} cambiar={cambiar} recargar={cargar} skin={!!yo.skin} ponerSkin={async (s) => setD(await pedir<Datos>('/api/civil', { accion: 'skin', skin: s }))} />}</div>
       {recibidas.map((x) => <Recibida key={x.id} x={x} de={gente.get(x.persona)!} dinero={d.dinero} ocupado={ocupado} contestar={(acepta) => mandar({ accion: 'responder', propuesta: x.id, acepta }, !acepta ? 'Propuesta rechazada.' : x.tipo === 'boda' ? '¡Felicidades, ya están casados!' : 'El divorcio quedó registrado.')} />)}
       {enviadas.map((x) => <section key={x.id} className="civil-carta"><img src={urlMascara(x.persona, gente.get(x.persona)!.nombre)} alt="" /><div><h2>{x.tipo === 'boda' ? `Le propusiste matrimonio a ${gente.get(x.persona)!.nombre}` : `Le pediste el divorcio a ${gente.get(x.persona)!.nombre}`}</h2><p>Cuando acepte, tú pagas {cifra(x.yo)} y {gente.get(x.persona)!.nombre} paga {cifra(x.otro)}.</p><div className="fila"><button className="pf-b borde" disabled={ocupado} onClick={() => mandar({ accion: 'cancelar', propuesta: x.id }, 'Propuesta cancelada.')}>Cancelar propuesta</button></div></div></section>)}
       <section className="civil-lista"><h2>Estado civil de todos</h2><div className="civil-busca"><label className="oculto" htmlFor="cq">Buscar por identidad</label><input id="cq" className="busca" type="search" placeholder="Busca una identidad" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
@@ -56,7 +57,8 @@ function Reparto({ plan, d, cerrar, ocupado, error, enviar, reemplaza }: { plan:
     <div className="botones"><button className="boton" disabled={ocupado || !vale || falta > 0} onClick={() => enviar(n)}>{ocupado ? 'Enviando…' : plan.tipo === 'divorcio' && !otro ? 'Pagar y divorciarme' : 'Enviar propuesta'}</button><button className="boton sec" disabled={ocupado} onClick={cerrar}>Mejor no</button></div></div>}</Dialogo>;
 }
 type Compra = { k: 'marco' | 'fondo'; i: number; nombre: string };
-function Decorar({ d, t, cambiar, recargar }: { d: Datos; t: T; cambiar: (c: Partial<T>) => void; recargar: () => Promise<void> }) {
+function Decorar({ d, t, cambiar, recargar, skin, ponerSkin }: { d: Datos; t: T; cambiar: (c: Partial<T>) => void; recargar: () => Promise<void>; skin: boolean; ponerSkin: (s: string | null) => Promise<void> }) {
+  const subida = useAccion(), archivo = useRef<HTMLInputElement>(null);
   const [quiere, setQuiere] = useState<Compra | null>(null), solicitud = useRef(''), { ocupado, error, setError, hacer } = useAccion(), a = d.adornos;
   const mio = (k: 'marco' | 'fondo', i: number) => a.mios[`t${k}`].includes(i), venta = (k: string, i: number) => a.venta[`t${k}_${i}`], o = quiere && venta(quiere.k, quiere.i), falta = o ? o.precio - d.dinero : 0;
   const comprar = () => hacer(async () => { const c = quiere!; await pedir('/api/tienda', { producto: o!.id, unidades: 1, precio: o!.precio, solicitud: solicitud.current }); await recargar(); setQuiere(null); cambiar({ [c.k]: c.i }); });
@@ -66,6 +68,10 @@ function Decorar({ d, t, cambiar, recargar }: { d: Datos; t: T; cambiar: (c: Par
   const numerar = (l: readonly string[]) => l.map((n, i) => [i, n] as [number, string]);
   const fondoMini = (i: number) => i === 0 ? <i className="tj-liso" style={{ background: `linear-gradient(120deg,${t.color1},${t.color2})` }} /> : <img src={i < 100 ? `/tarjetas/ver-${i}.webp` : urlFondo(i)} alt="" width={300} height={125} loading="lazy" />;
   return <section className="pf-c decorar civil-deco"><h3>Decora tu tarjeta</h3>
+    <fieldset className="skin-t"><legend>Tu personaje</legend><p>{skin ? 'Tu skin ya está en el banner, con tu máscara puesta.' : 'Sube tu skin y aparecerá en el banner con tu máscara puesta. Mientras tanto sale con un traje de los colores de tu tarjeta.'}</p>
+      <input ref={archivo} type="file" accept="image/png,image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; subida.hacer(async () => { await ponerSkin(await prepararSkin(f)); if (!t.animacion) cambiar({ animacion: 1 }); }); }} />
+      <div className="fila"><button type="button" className="pf-b" disabled={subida.ocupado} onClick={() => archivo.current?.click()}>{subida.ocupado ? 'Subiendo…' : skin ? 'Cambiar skin' : 'Subir mi skin'}</button>{skin && <button type="button" className="pf-b suave" disabled={subida.ocupado} onClick={() => subida.hacer(() => ponerSkin(null))}>Quitar skin</button>}</div><Aviso>{subida.error}</Aviso><small>Es el archivo PNG de la skin desplegada (64 × 64), el mismo que se usa para ponérsela en Minecraft.</small></fieldset>
+    {grupo('Qué hace tu personaje', 'fichas', 'animacion', numerar(ANIMACIONES), () => null)}
     <fieldset className="tonos-t"><legend>Colores en degradado</legend><div>{DEGRADADOS.map(([n, x, y]) => <label key={n}><input type="radio" name="t-deg" checked={t.color1 === x && t.color2 === y} onChange={() => cambiar({ color1: x, color2: y })} /><i style={{ background: `linear-gradient(120deg,${x},${y})` }} /><span>{n}</span></label>)}</div>
       <div className="libres"><label>Color 1<input type="color" value={t.color1} onChange={(e) => cambiar({ color1: e.target.value })} /></label><label>Color 2<input type="color" value={t.color2} onChange={(e) => cambiar({ color2: e.target.value })} /></label></div></fieldset>
     {grupo('Movimiento', 'fichas', 'movimiento', numerar(MOVIMIENTOS), () => null)}{grupo('Efecto', 'fichas', 'efecto', numerar(EFECTOS), () => null)}
