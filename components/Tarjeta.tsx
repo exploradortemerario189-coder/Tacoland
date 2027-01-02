@@ -3,6 +3,8 @@ import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ESCENAS } from '@/lib/parejas';
 import '@/lib/acciones';
 import { ALTO, ANCHO, ANIM, tira, tiraDos, type Quien } from '@/lib/personaje';
+import type { Persona } from '@/lib/civil';
+import { Simbolo } from './Arte';
 import { EFECTOS, FONDOS_T, type Tarjeta as Datos } from '@/lib/tarjetas';
 
 const sin = (h: string) => h.replace('#', ''), img = (q: string) => `/api/civil/imagen?${q}`;
@@ -56,12 +58,11 @@ export function Personaje({ a, b, num, cerca, lugar = '' }: { a: Quien; b?: Quie
   return <div key={u.url} className={`tj-per${b ? ' dos' : ANIM[num]?.ancho ? ' ancha' : ''}${lugar && ` ${lugar}`}${E.anda ? ' anda' : ''}`} aria-hidden="true" style={{ '--n': n, '--seg': `${E.seg}s`, '--anda': `${(E.anda ?? 0) * 2}s`, '--prop': (b ? ESCENAS[num]!.ancho : ANIM[num]!.ancho ?? ANCHO) / ALTO } as CSSProperties}><u /><i style={{ backgroundImage: `url("${u.url}")`, backgroundSize: `${n * 100}% ${E.anda ? 200 : 100}%`, animationTimingFunction: `steps(${n}), step-end` }} /></div>;
 }
 const Argollas = () => <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" strokeWidth="3.4"><circle cx="12" cy="19" r="7.5" stroke="currentColor" /><circle cx="20.5" cy="19" r="7.5" stroke="currentColor" opacity=".72" /></g><path d="M8.5 8 10.5 5.5h3L15.5 8 12 11.5Z" fill="currentColor" /></svg>;
-const Luna = () => <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 4A12.5 12.5 0 1 0 28.5 20 10 10 0 0 1 20 4Z" fill="currentColor" /></svg>;
 
 /** Alguien más en el banner: su skin, su máscara y lo que tiene puesto. */
 export type Pareja = { id: number; nombre: string; genero: Quien['genero']; mascara: number; skin: number | null; tarjeta: Datos } | null;
 /** Lo que se ve de cada persona en el registro civil. Solo se mueve mientras está en pantalla. */
-export default function Tarjeta({ nombre, mascara, numero, skin, genero, habitacion, estado, pareja, t, minis, grande, children }: { nombre: string; genero: Quien['genero']; habitacion: number; mascara: string; numero: number; skin: string | null; estado: string; pareja: Pareja; t: Datos; minis?: Record<number, string>; grande?: boolean; children?: React.ReactNode }) {
+export default function Tarjeta({ nombre, mascara, numero, skin, genero, habitacion, pieza, estado, pareja, t, minis, grande, children }: { nombre: string; genero: Quien['genero']; habitacion: number; pieza: Persona['pieza']; mascara: string; numero: number; skin: string | null; estado: string; pareja: Pareja; t: Datos; minis?: Record<number, string>; grande?: boolean; children?: React.ReactNode }) {
   const ref = useRef<HTMLElement>(null), [cerca, setCerca] = useState(false), marco = urlMarco(t.marco, t.color1, t.color2);
   const yo: Quien = { mascara: numero, skin, c1: t.color1, c2: t.color2, genero }, otro: Quien | null = pareja && { mascara: pareja.mascara, skin: urlSkin(pareja.id, pareja.skin), c1: pareja.tarjeta.color1, c2: pareja.tarjeta.color2, genero: pareja.genero };
   useEffect(() => { const o = new IntersectionObserver(([e]) => { ref.current?.classList.toggle('lejos', !e.isIntersecting); if (e.isIntersecting) setCerca(true); }, { rootMargin: '80px' }); o.observe(ref.current!); return () => o.disconnect(); }, []);
@@ -69,7 +70,7 @@ export default function Tarjeta({ nombre, mascara, numero, skin, genero, habitac
     {t.fondo > 0 && <img className="tj-atras" src={urlMini(t.fondo, minis)} alt="" />}
     <div className="tj-banner"><div className="tj-fondo">{t.fondo > 0 ? <img src={urlFondo(t.fondo)} alt={t.fondo < 100 ? '' : ''} title={FONDOS_T[t.fondo]} loading="lazy" decoding="async" /> : <b />}{otro && t.juntos > 0 ? <Personaje a={yo} b={otro} num={t.juntos} cerca={cerca} /> : <>{otro && <Personaje a={otro} num={pareja!.tarjeta.animacion} cerca={cerca} lugar="izq" />}<Personaje a={yo} num={t.animacion} cerca={cerca} lugar={otro ? 'der' : ''} /></>}<Efecto n={t.efecto} a={t.color1} b={t.color2} /></div>
       <img className="tj-marco" src={marco} alt="" width={840} height={420} loading="lazy" decoding="async" />{t.movimiento > 0 && <div className="tj-luz" style={{ maskImage: `url("${marco}")`, WebkitMaskImage: `url("${marco}")` }}><i /></div>}</div>
-    <div className="tj-pie"><div className="tj-cara"><i /><span><img src={mascara} alt={`Máscara de ${nombre}`} loading="lazy" /></span><em>{pareja ? <Argollas /> : <Luna />}</em></div>
-      <div className="tj-dato"><h3>{nombre}</h3><p className="tj-hab">Habitación {habitacion}</p><p className="tj-estado"><span>{estado}</span>{pareja && <span>{pareja.nombre}</span>}</p></div></div>
+    <div className="tj-pie"><div className="tj-cara"><i /><span><img src={mascara} alt={`Máscara de ${nombre}`} loading="lazy" /></span>{pieza && <em role="img" aria-label={`${pieza.nombre}, piezas ${pieza.bando}`} title={`${pieza.nombre}, piezas ${pieza.bando}`}><Simbolo simbolo={pieza.simbolo} bando={pieza.bando} /></em>}</div>
+      <div className="tj-dato"><h3>{nombre}</h3><p className="tj-hab">Habitación {habitacion}</p><p className="tj-estado"><span>{pareja && <Argollas />}{estado}</span>{pareja && <span>{pareja.nombre}</span>}</p></div></div>
     {children && <div className="tj-mas">{children}</div>}</article>;
 }

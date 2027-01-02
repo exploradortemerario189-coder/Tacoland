@@ -6,7 +6,7 @@ import { numeroMascara } from './perfil';
 import { ANIMACIONES, EFECTOS, FONDOS_T, GRATIS_T, JUNTOS, MARCOS_T, MOVIMIENTOS, SE_COMPRA, type Pieza_T, type Tarjeta } from './tarjetas';
 
 /** A cada quien se le nombra por el número de su identidad: el ID de los demás nunca sale de aquí. La habitación sí se muestra, por decisión de la dirección. */
-export type Persona = { id: number; nombre: string; genero: 'hombre' | 'mujer' | null; pareja: number | null; habitacion: number; mascara: number; skin: number | null; tarjeta: Tarjeta };
+export type Persona = { id: number; nombre: string; genero: 'hombre' | 'mujer' | null; pareja: number | null; habitacion: number; /** La ven todos, por decisión de la dirección. */ pieza: { nombre: string; bando: string; simbolo: { cuerpo: string; detalle: string } } | null; mascara: number; skin: number | null; tarjeta: Tarjeta };
 export type Propuesta = { id: number; tipo: 'boda' | 'divorcio'; persona: number; mia: boolean; yo: number; otro: number };
 export type Civil = { yo: number | null; dinero: number; precio: number; personas: Persona[]; propuestas: Propuesta[]; minis: Record<number, string>;
   adornos: { abierta: boolean; mios: Record<Pieza_T, number[]>; venta: Record<string, { id: number; precio: number; nombre: string }> } };
@@ -16,9 +16,11 @@ const TARJETA = { fondo: 0, marco: 0, color1: '#8a1a2e', color2: '#e8ab35', movi
 export async function civilDe(id: number): Promise<Civil> {
   await asegurarCatalogo(); const sql = bd();
   const [gente, propuestas, [e], [p], mios, venta, minis] = await Promise.all([
-    sql`select p.id as pid, i.id, i.nombre, h.numero as habitacion, a.genero, tacoland.pareja_de(p.id) as con, t.fondo, t.marco, t.color1, t.color2, t.movimiento, t.efecto, t.animacion, t.juntos, (extract(epoch from t.skin_en) * 1000)::float8 as skin
+    sql`select p.id as pid, i.id, i.nombre, h.numero as habitacion, a.genero, tacoland.pareja_de(p.id) as con, t.fondo, t.marco, t.color1, t.color2, t.movimiento, t.efecto, t.animacion, t.juntos, (extract(epoch from t.skin_en) * 1000)::float8 as skin,
+          case when z.id is null then null else jsonb_build_object('nombre', z.nombre, 'bando', z.bando, 'simbolo', z.simbolo) end as pieza
         from tacoland.participantes p join tacoland.asignacion_identidad a on a.participante_id = p.id join tacoland.identidades i on i.id = a.identidad_id
         join tacoland.asignacion_habitacion h on h.participante_id = p.id left join tacoland.tarjetas t on t.participante_id = p.id
+        left join tacoland.asignacion_pieza ap on ap.participante_id = p.id left join tacoland.tipos_pieza z on z.id = ap.tipo_id
         where not p.prueba or p.id = ${id} order by h.numero, i.nombre`,
     sql`select id::int, tipo, de, para, paga_de::float8, paga_para::float8 from tacoland.propuestas where de = ${id} or para = ${id} order by id`,
     sql`select precio_boda::float8 as precio, tienda_abierta or tacoland.es_prueba(${id}) as abierta from tacoland.economia where id = 1`,
@@ -28,7 +30,7 @@ export async function civilDe(id: number): Promise<Civil> {
     sql`select id, mini from tacoland.fondos_tarjeta`]);
   const de = new Map(gente.map((g) => [g.pid, g.id])), yo = gente.find((g) => g.pid === id);
   const personas = gente.map((g) => ({ id: g.id, nombre: g.nombre, genero: g.genero, pareja: g.con ? de.get(g.con) ?? null : null,
-    habitacion: g.habitacion, mascara: numeroMascara(g.nombre, g.id), skin: g.skin ?? null, tarjeta: g.color1 ? { fondo: g.fondo, marco: g.marco, color1: g.color1, color2: g.color2, movimiento: g.movimiento, efecto: g.efecto, animacion: g.animacion, juntos: g.juntos } : TARJETA }));
+    habitacion: g.habitacion, pieza: g.pieza, mascara: numeroMascara(g.nombre, g.id), skin: g.skin ?? null, tarjeta: g.color1 ? { fondo: g.fondo, marco: g.marco, color1: g.color1, color2: g.color2, movimiento: g.movimiento, efecto: g.efecto, animacion: g.animacion, juntos: g.juntos } : TARJETA }));
   // La boda de la cuenta de pruebas solo la ve ella, en las dos tarjetas
   const mia = personas.find((g) => g.id === yo?.id), suya = mia?.pareja ? personas.find((g) => g.id === mia.pareja) : undefined; if (suya && !suya.pareja) suya.pareja = mia!.id;
   // Dos personas distintas podrían llevar la misma identidad solo si una es la cuenta de pruebas: entonces gana la suya
