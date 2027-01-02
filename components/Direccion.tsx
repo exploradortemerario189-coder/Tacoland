@@ -8,10 +8,11 @@ import { cuanto, queHace } from '@/lib/sanciones';
 import Sanciones from './Sanciones';
 import TiendaAdmin from './TiendaAdmin';
 import CivilAdmin from './CivilAdmin';
+import RedesAdmin from './RedesAdmin';
 
 const hora = (d: string | null) => (d ? new Date(d).toLocaleString('es-GT', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const ETAPAS: Record<string, string> = { invitacion: 'Invitación', escenario: 'Escenario', pieza: 'Eligiendo pieza', significado: 'Pieza revelada', identidad: 'Identidad revelada', habitacion: 'Eligiendo habitación', final: 'Credencial final' };
-const TABS = ['Resumen', 'Participantes', 'Perfiles', 'Tienda', 'Registro civil', 'Sanciones', 'Piezas', 'Identidades', 'Habitaciones', 'Configuración', 'Historial'] as const;
+const TABS = ['Resumen', 'Participantes', 'Perfiles', 'Tienda', 'Registro civil', 'Redes', 'Sanciones', 'Piezas', 'Identidades', 'Habitaciones', 'Configuración', 'Historial'] as const;
 export type Enviar = (accion: string, cuerpo: any, ok?: string) => Promise<boolean>;
 
 type Ver = (id: number) => void;
@@ -35,10 +36,10 @@ export default function Direccion() {
   const lista: number[] = d.participantes.map((p: any) => p.id), i = mirando ? lista.indexOf(mirando.id) : -1;
   return <>{mirando && <><Tintas /><Perfil key={mirando.id} e={mirando.estado} volver={() => setMirando(null)} ver={{ id: mirando.id, perfil: mirando.perfil, anterior: i > 0 ? () => ver(lista[i - 1]) : undefined, siguiente: i < lista.length - 1 ? () => ver(lista[i + 1]) : undefined }} /></>}<div className="dir" style={mirando ? { display: 'none' } : undefined}>
     <header><h1>Dirección de Tacoland</h1><div className="fila"><a className="btn" href="/api/admin/exportar">Exportar CSV</a><button className="btn" onClick={async () => { await enviar('salir', {}); setDentro(false); }}>Salir</button></div></header>
-    <nav aria-label="Secciones">{TABS.map((t) => <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setMsj(null); }}>{t}</button>)}</nav>
+    <nav aria-label="Secciones">{TABS.map((t) => <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setMsj(null); }}>{t}{t === 'Redes' && d.redes > 0 && ` (${d.redes})`}</button>)}</nav>
     <main>
       {msj && <p role="status" className={msj.mal ? 'mal' : 'bien'}>{msj.t}</p>}
-      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} ver={ver} />}{tab === 'Perfiles' && <Perfiles d={d} enviar={enviar} ver={ver} />}{tab === 'Tienda' && <TiendaAdmin d={d} enviar={enviar} />}{tab === 'Registro civil' && <CivilAdmin enviar={enviar} />}{tab === 'Sanciones' && <Sanciones d={d} enviar={enviar} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
+      {tab === 'Resumen' && <Resumen d={d} />}{tab === 'Participantes' && <Participantes d={d} enviar={enviar} ver={ver} />}{tab === 'Perfiles' && <Perfiles d={d} enviar={enviar} ver={ver} />}{tab === 'Tienda' && <TiendaAdmin d={d} enviar={enviar} />}{tab === 'Registro civil' && <CivilAdmin enviar={enviar} />}{tab === 'Redes' && <RedesAdmin enviar={enviar} />}{tab === 'Sanciones' && <Sanciones d={d} enviar={enviar} />}{tab === 'Piezas' && <Piezas d={d} enviar={enviar} />}{tab === 'Identidades' && <Identidades d={d} enviar={enviar} />}
       {tab === 'Habitaciones' && <Habitaciones d={d} />}{tab === 'Configuración' && <Configuracion d={d} enviar={enviar} />}{tab === 'Historial' && <Historial d={d} />}
     </main></div></>;
 }

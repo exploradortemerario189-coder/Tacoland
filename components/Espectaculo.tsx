@@ -6,6 +6,8 @@ import { Abanico, Calas, Cenefa, Estrella, Lampara, Luna, Marco, Ojo, Simbolo, S
 import Perfil from './Perfil';
 import Tienda from './Tienda';
 import Civil from './Civil';
+import Mesa, { type Lugar } from './Mesa';
+import Redes from './Redes';
 import Rueda, { type Habitacion } from './Rueda';
 
 const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties;
@@ -60,7 +62,7 @@ export default function Espectaculo() {
   const [vista, setVista] = useState<'cargando' | 'bienvenida' | 'ingreso' | 'dentro'>('cargando');
   const [textos, setTextos] = useState<Mensajes>(MENSAJES);
   const [quieto, setQuieto] = useState(false);
-  const [ayuda, setAyuda] = useState('');
+  const [ayuda, setAyuda] = useState(''), [recien, setRecien] = useState(false);
 
   useEffect(() => {
     let g: string | null = null; try { g = localStorage.getItem('quieto'); } catch {}
@@ -78,7 +80,7 @@ export default function Espectaculo() {
     const t = setInterval(() => { if (!document.hidden) pedir<Estado>('/api/yo').then(setE).catch(() => {}); }, 5000);
     return () => clearInterval(t);
   }, [cerrada]);
-  const salir = async () => { await pedir('/api/salir', {}).catch(() => {}); setE(null); setVista('bienvenida'); };
+  const salir = async () => { await pedir('/api/salir', {}).catch(() => {}); setE(null); setRecien(false); setVista('bienvenida'); };
 
   let escena: ReactNode = null, clave: string = vista;
   if (vista === 'cargando') escena = <main className="escena"><div className="telon" /><p className="sub" role="status">Se atenúan las luces…</p></main>;
@@ -86,7 +88,8 @@ export default function Espectaculo() {
   else if (vista === 'ingreso' || !e) escena = <Ingreso volver={() => setVista('bienvenida')} listo={(x) => { setE(x); setVista('dentro'); }} />;
   else {
     clave = e.etapa;
-    const p = { e, setE, salir };
+    // Quien acaba de terminar el recorrido ve primero su credencial; los demás llegan directo a la mesa
+    const p = { e, setE: (x: Estado) => { if (x.etapa === 'final') setRecien(true); setE(x); }, salir };
     if (!e.abierto.acceso) { clave = 'cerrado'; escena = <Espera texto={e.mensajes.cerrado} salir={salir} />; }
     else if (e.etapa === 'invitacion') escena = <Invitacion {...p} />;
     else if (e.etapa === 'escenario') escena = <Escenario {...p} quieto={quieto} />;
@@ -94,7 +97,7 @@ export default function Espectaculo() {
     else if (e.etapa === 'significado') escena = <Significado {...p} />;
     else if (e.etapa === 'identidad') escena = <Identidad {...p} quieto={quieto} />;
     else if (e.etapa === 'habitacion') { if (!e.abierto.habitacion) { clave = 'espera2'; escena = <Espera texto={e.mensajes.espera} salir={salir} />; } else escena = <Habitaciones {...p} />; }
-    else escena = <Credencial {...p} />;
+    else escena = <Salon {...p} quieto={quieto} recien={recien} />;
   }
   return <>
     <Tintas />
@@ -249,13 +252,24 @@ function Habitaciones({ e, setE }: P) {
       <div className="botones"><button className="boton" disabled={ocupado} onClick={() => hacer(async () => { const x = await pedir<Estado>('/api/habitaciones', { numero: sel }); setDuda(false); setHecho(x); }, () => { setDuda(false); cargar(); })}>{ocupado ? 'CONFIRMANDO…' : 'Confirmar habitación'}</button><button className="boton sec" disabled={ocupado} onClick={() => setDuda(false)}>Volver a elegir</button></div></Dialogo>
   </main>;
 }
-function Credencial({ e, salir }: P) {
-  const [vista, setVista] = useState<'' | 'perfil' | 'tienda' | 'civil'>(''), [vistas, setVistas] = useState(false);
+function Salon({ e, setE, salir, quieto, recien }: P & { quieto: boolean; recien: boolean }) {
+  const [vista, setVista] = useState<'' | Lugar>(recien ? 'credencial' : ''), dentro = useRef(false);
   useLayoutEffect(() => { scrollTo(0, 0); }, [vista]);
+  // El botón «atrás» del teléfono regresa a la mesa en vez de salirse de la página
+  const ir = useCallback((v: Lugar) => { if (!dentro.current) { history.pushState(null, ''); dentro.current = true; } setVista(v); }, []);
+  const volver = useCallback(() => { if (dentro.current) history.back(); else setVista(''); }, []);
+  useEffect(() => { const f = () => { dentro.current = false; setVista(''); }; addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, []);
+  // Al regresar a la mesa se actualiza el aviso de propuestas
+  useEffect(() => { if (!vista) pedir<Estado>('/api/yo').then(setE).catch(() => {}); /* eslint-disable-next-line */ }, [vista]);
+  if (vista === 'perfil') return <Perfil e={e} volver={volver} tienda={() => ir('tienda')} />;
+  if (vista === 'tienda') return <Tienda volver={volver} />;
+  if (vista === 'civil') return <Civil volver={volver} />;
+  if (vista === 'redes') return <Redes volver={volver} />;
+  if (vista === 'credencial') return <Credencial e={e} volver={volver} />;
+  return <Mesa e={e} ir={ir} salir={salir} quieto={quieto} />;
+}
+function Credencial({ e, volver }: { e: Estado; volver: () => void }) {
   const p = e.pieza!, f = (x: string) => new Date(x).toLocaleString('es-GT', { dateStyle: 'long', timeStyle: 'short' });
-  if (vista === 'perfil') return <Perfil e={e} volver={() => setVista('')} tienda={() => setVista('tienda')} />;
-  if (vista === 'tienda') return <Tienda volver={() => setVista('')} />;
-  if (vista === 'civil') return <Civil volver={() => setVista('')} />;
   return <main className="escena" style={{ paddingTop: 68 }}><div className="telon" />
     <article className="credencial sube"><Abanico className="abanico" /><p className="marca">TACOLAND</p><p className="sub">ESTA ES TU NUEVA IDENTIDAD</p><Nombre retraso={.3}>{e.identidad!.nombre}</Nombre>
       <div className="cred-cuerpo"><img src="/api/carta" alt={`Carta original de ${p.nombre}, piezas ${p.bando}`} />
@@ -264,6 +278,6 @@ function Credencial({ e, salir }: P) {
           <div><dt>Bloque</dt><dd>{e.bloque}</dd></div><div><dt>Estado</dt><dd>Participación confirmada</dd></div><div><dt>Confirmado</dt><dd style={{ fontSize: 18 }}>{f(e.habitacion!.confirmada_en)}</dd></div><div><dt>ID</dt><dd className="codigo" style={{ fontSize: 18 }}>{e.codigo}</dd></div></dl></div>
     </article>
     <p className="cierre sube" style={d(1.4)}>{'TU PIEZA HA SIDO REVELADA.\nTU IDENTIDAD HA CAMBIADO.\nTU HABITACIÓN HA SIDO ELEGIDA.\n'}{e.mensajes.final_cierre}</p>
-    <div className="botones"><button className="boton" onClick={() => setVista('perfil')}>VER MI PERFIL</button><button className="boton" onClick={() => setVista('tienda')}>IR A LA TIENDA</button><button className="boton" onClick={() => { setVistas(true); setVista('civil'); }}>PARTICIPANTES{e.propuestas > 0 && !vistas && <span className="cuenta" aria-label={`${e.propuestas} sin contestar`}>{e.propuestas}</span>}</button><button className="boton sec" onClick={salir}>Cerrar sesión</button></div>
+    <div className="botones"><button className="boton" onClick={volver}>IR A LA MESA</button></div>
   </main>;
 }

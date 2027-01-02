@@ -8,6 +8,7 @@ import { adminSesion, Aviso, COOKIE_ADMIN, cuerpo, falloIp, ipDe, json, ponerCoo
 import { cifrar, huella, nuevoToken, verificar } from '@/lib/cripto.mjs';
 import { combinar, MENSAJES } from '@/lib/mensajes';
 import { civilDe, guardarSkin, participanteDe } from '@/lib/civil';
+import { dirigirRedes, pendientesDeRedes, redesAdmin } from '@/lib/redes';
 import { PRECIO_T } from '@/lib/tarjetas';
 import { estadoDe } from '@/lib/estado';
 import { imagenMascara, leerDatos, leerFoto, leerHistoria, perfilDe, respuestaFoto } from '@/lib/perfil';
@@ -65,9 +66,10 @@ export const GET = ruta(async (req, ctx) => {
       sql`select c.id::int, c.nombre, c.cantidad, c.unidades, c.total::float8, c.estado, c.origen, c.en, p.codigo, i.nombre as identidad from tacoland.compras c join tacoland.participantes p on p.id = c.participante_id left join tacoland.asignacion_identidad a on a.participante_id = p.id left join tacoland.identidades i on i.id = a.identidad_id order by c.id desc limit 100`,
       sql`select z.numero, tacoland.monto_piso(z.numero)::float8 as monto, coalesce(i.nombre, p.codigo) as quien from tacoland.habitaciones z left join tacoland.asignacion_habitacion h on h.numero = z.numero and not tacoland.es_prueba(h.participante_id) left join tacoland.participantes p on p.id = h.participante_id left join tacoland.asignacion_identidad a on a.participante_id = p.id left join tacoland.identidades i on i.id = a.identidad_id order by z.numero, p.codigo`,
     ]);
-    return json({ participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, perfiles, sanciones, economia, compras, cuartos, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
+    return json({ redes: await pendientesDeRedes(), participantes: participantes.map((p) => ({ ...p, estado: ESTADO(p) })), piezas, identidades, historial, mazo, perfiles, sanciones, economia, compras, cuartos, configuracion: { ...conf, mensajes: combinar(conf.mensajes) } });
   }
   if (accion === 'productos') return json(await sql`select id, nombre, item, cantidad, precio::float8, existencias, activo, coalesce(nullif(grupo, ''), nombre) as grupo, variante, tono, categoria from tacoland.productos order by grupo, precio, variante`);
+  if (accion === 'redes') return json(await redesAdmin());
   if (accion === 'civil') {
     const [civil, matrimonios, fondos] = await Promise.all([civilDe(0),
       sql`select m.id::int, m.en, m.fin, m.pago_a::float8, m.pago_b::float8, coalesce(ia.nombre, pa.codigo) as a, coalesce(ib.nombre, pb.codigo) as b from tacoland.matrimonios m join tacoland.participantes pa on pa.id = m.a join tacoland.participantes pb on pb.id = m.b
@@ -241,6 +243,7 @@ export const POST = ruta(async (req, ctx) => {
       });
       await anotar(yo.usuario, 'fondo de tarjeta agregado', { fondo: id, nombre, precio }); return json({ ok: true });
     }
+    case 'redes': { const r = await dirigirRedes(b); await anotar(yo.usuario, r.accion, r.detalle, r.de ?? null); return json({ ok: true }); }
     case 'quitar_skin': {
       const id = await participanteDe(b.persona, 0); await guardarSkin(id, null); await anotar(yo.usuario, 'skin quitada', {}, id); return json({ ok: true });
     }
