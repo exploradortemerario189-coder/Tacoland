@@ -19,7 +19,7 @@ export async function civilDe(id: number): Promise<Civil> {
     sql`select p.id as pid, i.id, i.nombre, h.numero as habitacion, a.genero, tacoland.pareja_de(p.id) as con, t.fondo, t.marco, t.color1, t.color2, t.movimiento, t.efecto, t.animacion, t.juntos, (extract(epoch from t.skin_en) * 1000)::float8 as skin
         from tacoland.participantes p join tacoland.asignacion_identidad a on a.participante_id = p.id join tacoland.identidades i on i.id = a.identidad_id
         join tacoland.asignacion_habitacion h on h.participante_id = p.id left join tacoland.tarjetas t on t.participante_id = p.id
-        where not p.prueba or p.id = ${id} order by i.nombre`,
+        where not p.prueba or p.id = ${id} order by h.numero, i.nombre`,
     sql`select id::int, tipo, de, para, paga_de::float8, paga_para::float8 from tacoland.propuestas where de = ${id} or para = ${id} order by id`,
     sql`select precio_boda::float8 as precio, tienda_abierta or tacoland.es_prueba(${id}) as abierta from tacoland.economia where id = 1`,
     sql`select dinero::float8 from tacoland.perfiles where participante_id = ${id}`,

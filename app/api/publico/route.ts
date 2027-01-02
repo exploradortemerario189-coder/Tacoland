@@ -4,5 +4,5 @@ import { combinar } from '@/lib/mensajes';
 export const dynamic = 'force-dynamic';
 export const GET = ruta(async () => {
   const [c] = await bd()`select acceso_habilitado, mensajes from tacoland.configuracion`;
-  return json({ version: '38-mascotas', acceso: c.acceso_habilitado, mensajes: combinar(c.mensajes) });
+  return json({ version: '39-por-habitacion', acceso: c.acceso_habilitado, mensajes: combinar(c.mensajes) });
 });
